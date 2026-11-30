@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+
+{% block title %}Contributor Opportunities &amp; African Language AI Evaluation | Brydl AI{% endblock %}
+{% block meta_description %}Join Brydl AI as a native African language contributor or AI safety evaluator. Evaluate models in Hausa, Yoruba, Igbo, Nigerian Pidgin, Swahili, and Amharic.{% endblock %}
+
+{% block content %}
+{# Hero Section #}
+<div class="card brydl-hero-card border-0 mb-5 text-white overflow-hidden rounded-4">
+  <div class="card-body p-4 p-md-5 position-relative" style="z-index: 2;">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <div class="d-inline-flex align-items-center gap-2 px-3 py-1.5 rounded-pill bg-white bg-opacity-10 border border-white border-opacity-20 mb-3">
+          <i class="bi bi-translate text-warning"></i>
+          <span class="small fw-semibold text-white">Stage A &bull; Contributor Information &amp; Accreditation</span>
+        </div>
+        <h1 class="display-6 fw-bold mb-3 tracking-tight">
+          Evaluate Frontier AI Models in African Languages
+        </h1>
+        <p class="lead text-white-50 mb-4" style="max-width: 680px;">
+          Help leading AI research labs and global enterprises ensure language models, safety guardrails, and speech systems behave safely, accurately, and culturally appropriately across African linguistic contexts.
+        </p>
+        <div class="d-flex flex-wrap gap-3 align-items-center">
+          <a href="{{ url_for('onboard.apply') }}" class="btn btn-primary btn-lg fw-bold px-4 py-3 shadow">
+            <i class="bi bi-person-plus-fill me-2"></i>Apply to Become a Contributor &rarr;
+          </a>
+          <a href="#how-it-works" class="btn btn-outline-light btn-lg px-4 py-3">
+            <i class="bi bi-info-circle me-1"></i>Review Program Details
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-4 d-none d-lg-block text-center">
+        <div class="p-4 bg-white bg-opacity-10 rounded-4 border border-white border-opacity-15 backdrop-blur">
+          <i class="bi bi-shield-check display-3 text-warning mb-3 d-block"></i>
+          <h2 class="h5 fw-bold text-white mb-2">Native Expertise First</h2>
+          <p class="small text-white-50 mb-0">
+            We value genuine native fluency, cultural nuance, dialect awareness, and rigorous evaluative precision over automated translation tools.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Key Overview Metrics / Pillars #}
+<div class="row g-3 mb-5" id="how-it-works">
+  <div class="col-12 col-md-6 col-lg-3">
+    <div class="card h-100 border-0 shadow-sm p-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="p-3 bg-primary-subtle text-primary rounded-3 fs-4">
+          <i class="bi bi-translate"></i>
+        </div>
+        <div>
+          <h2 class="h6 fw-bold mb-1">Native Languages</h2>
+          <p class="small text-muted mb-0">Hausa, Yoruba, Igbo, Pidgin, Swahili, Amharic &amp; more.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-lg-3">
+    <div class="card h-100 border-0 shadow-sm p-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="p-3 bg-warning-subtle text-warning rounded-3 fs-4">
+          <i class="bi bi-shield-lock"></i>
+        </div>
+        <div>
+          <h2 class="h6 fw-bold mb-1">Red-Teaming &amp; Safety</h2>
+          <p class="small text-muted mb-0">Probe frontier models for vulnerabilities &amp; bypasses.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-lg-3">
+    <div class="card h-100 border-0 shadow-sm p-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="p-3 bg-success-subtle text-success rounded-3 fs-4">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+        <div>
+          <h2 class="h6 fw-bold mb-1">Milestone Pay</h2>
+          <p class="small text-muted mb-0">Transparent pay-per-task model via direct bank transfer.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-lg-3">
+    <div class="card h-100 border-0 shadow-sm p-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="p-3 bg-info-subtle text-info rounded-3 fs-4">
+          <i class="bi bi-laptop"></i>
+        </div>
+        <div>
+          <h2 class="h6 fw-bold mb-1">Flexible Schedule</h2>
+          <p class="small text-muted mb-0">Remote contracting, typically 10–25 hours weekly.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Detailed Section 1: Why Brydl Needs Contributors & The Role #}
+<div class="row g-4 mb-5">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-inline-flex align-items-center gap-2 mb-2 text-primary fw-bold small text-uppercase">
+          <i class="bi bi-bullseye"></i> Role Overview &amp; Mission
+        </div>
+        <h2 class="h3 fw-bold mb-3">What Does a Brydl Contributor Do?</h2>
+        <p class="text-muted mb-4">
+          Brydl (developed by Gretek Technologies) specializes in African-language AI safety evaluation, red-teaming, preference alignment, and dialect dataset curation. Frontier artificial intelligence systems frequently exhibit a severe cross-lingual safety gap: safety guardrails that work in English often fail when probed in low-resource African languages.
+        </p>
+        <p class="text-muted mb-4">
+          As a contributor or evaluator, you will work on tasks that directly inform how frontier models understand and respond to African languages, ensuring they do not generate harmful, discriminatory, or factually inaccurate content.
+        </p>
+
+        <h3 class="h6 fw-bold text-uppercase tracking-wider mb-3 text-secondary">Common Task Types:</h3>
+        <div class="d-flex flex-column gap-3">
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-shield-exclamation text-danger fs-5 mt-1"></i>
+            <div>
+              <strong class="d-block text-dark">Adversarial Safety Red-Teaming (RedLab)</strong>
+              <span class="small text-muted">Authoring adversarial prompts in native dialects to identify jailbreaks, harmful advice, bias, or safety failures that English guardrails fail to detect.</span>
+            </div>
+          </div>
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-arrow-left-right text-primary fs-5 mt-1"></i>
+            <div>
+              <strong class="d-block text-dark">Translation &amp; MTQE (Machine Translation Quality Estimation)</strong>
+              <span class="small text-muted">Evaluating machine translations against hooked orthography, standard tone markings, cultural proverbs, and idiomatic context.</span>
+            </div>
+          </div>
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-hand-thumbs-up text-success fs-5 mt-1"></i>
+            <div>
+              <strong class="d-block text-dark">Cultural Human Preference Ranking (RLHF / DPO)</strong>
+              <span class="small text-muted">Pairwise model comparisons scoring helpfulness, truthfulness, safety, tone, and cultural appropriateness.</span>
+            </div>
+          </div>
+          <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-mic text-info fs-5 mt-1"></i>
+            <div>
+              <strong class="d-block text-dark">Speech &amp; Audio Verification</strong>
+              <span class="small text-muted">Validating automatic speech recognition (ASR) transcripts, verifying acoustic clarity, and scoring regional accents.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm h-100 bg-body-tertiary">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-inline-flex align-items-center gap-2 mb-2 text-primary fw-bold small text-uppercase">
+          <i class="bi bi-globe"></i> Demand Matrix
+        </div>
+        <h2 class="h4 fw-bold mb-3">Languages Currently in Demand</h2>
+        <p class="small text-muted mb-3">
+          We actively recruit native speakers and qualified linguists across the following languages and dialects:
+        </p>
+
+        <ul class="list-group list-group-flush small mb-4 rounded-3 border">
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><strong>Hausa (Harshen Hausa)</strong><br><small class="text-muted">Kano, Sokoto, Katsina, Zaria, Nigerien dialects</small></span>
+            <span class="badge bg-success">High Demand</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><strong>Yoruba (Èdè Yorùbá)</strong><br><small class="text-muted">Standard, Oyo/Ibadan, Ekiti, Ondo, Egba</small></span>
+            <span class="badge bg-success">High Demand</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><strong>Igbo (Asụsụ Igbo)</strong><br><small class="text-muted">Central, Onitsha, Owerri, Nsukka, Anambra</small></span>
+            <span class="badge bg-success">High Demand</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><strong>Nigerian Pidgin</strong><br><small class="text-muted">Warri, Lagos, Port Harcourt, Benin, Abuja</small></span>
+            <span class="badge bg-primary">Active</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><strong>Swahili (Kiswahili)</strong><br><small class="text-muted">East African coastal and standard dialects</small></span>
+            <span class="badge bg-info text-dark">Active</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><strong>Amharic, Oromo, Kinyarwanda</strong><br><small class="text-muted">Horn of Africa &amp; Great Lakes</small></span>
+            <span class="badge bg-secondary">Pipeline</span>
+          </li>
+        </ul>
+
+        <div class="alert alert-light border small mb-0">
+          <i class="bi bi-info-circle-fill text-primary me-1"></i>
+          Contributors with formal linguistic training, translation degrees, or domain expertise in Law, Medicine, or Tech are eligible for specialist pod lead tracks.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Detailed Section 2: Eligibility, Standards, & 3-Attempt Assessment Policy #}
+<div class="card border-0 shadow-sm mb-5">
+  <div class="card-header bg-white py-4 px-4 px-md-5 border-bottom">
+    <div class="d-inline-flex align-items-center gap-2 mb-1 text-primary fw-bold small text-uppercase">
+      <i class="bi bi-check2-circle"></i> Standards &amp; Accreditation
+    </div>
+    <h2 class="h3 fw-bold mb-1">Eligibility, Quality Standards &amp; Assessment Policy</h2>
+    <p class="text-muted small mb-0">We uphold rigorous accreditation standards to deliver benchmark-quality evaluation data to our research partners.</p>
+  </div>
+  <div class="card-body p-4 p-md-5">
+    <div class="row g-4">
+      {# Eligibility #}
+      <div class="col-md-6 col-lg-4">
+        <h3 class="h6 fw-bold text-dark text-uppercase tracking-wider mb-3">
+          <i class="bi bi-person-check text-primary me-2"></i>Minimum Eligibility
+        </h3>
+        <ul class="list-unstyled small text-muted d-flex flex-column gap-2 mb-0">
+          <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Age Requirement:</strong> At least 18 years of age.</li>
+          <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Fluency:</strong> Native or near-native bilingual proficiency in English and target African language.</li>
+          <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Equipment:</strong> Reliable laptop or desktop PC (smartphones supported for limited tasks) with stable high-speed internet.</li>
+          <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Literacy:</strong> Accurate grammar, spelling, hooked orthography (ƙ, ɗ, ɓ, etc.), and tone recognition.</li>
+        </ul>
+      </div>
+
+      {# Quality Expectations #}
+      <div class="col-md-6 col-lg-4">
+        <h3 class="h6 fw-bold text-dark text-uppercase tracking-wider mb-3">
+          <i class="bi bi-patch-check text-warning me-2"></i>Quality &amp; Accuracy Standards
+        </h3>
+        <ul class="list-unstyled small text-muted d-flex flex-column gap-2 mb-0">
+          <li><i class="bi bi-shield-fill text-warning me-2"></i><strong>No AI-Generated Spam:</strong> Work must be genuine human evaluation. Submitting raw machine outputs leads to disqualification.</li>
+          <li><i class="bi bi-shield-fill text-warning me-2"></i><strong>Rubric Compliance:</strong> Tasks are graded against multidimensional rubrics (Factuality, Safety, Tone, Idiomaticity).</li>
+          <li><i class="bi bi-shield-fill text-warning me-2"></i><strong>QA Review:</strong> Peer reviewers and QA arbitrate submitted batches before milestone approvals.</li>
+          <li><i class="bi bi-shield-fill text-warning me-2"></i><strong>Consistency:</strong> Maintaining an average QA score above 80% is required for verified status.</li>
+        </ul>
+      </div>
+
+      {# 3-Attempt Assessment Policy #}
+      <div class="col-md-12 col-lg-4">
+        <h3 class="h6 fw-bold text-dark text-uppercase tracking-wider mb-3">
+          <i class="bi bi-stopwatch text-danger me-2"></i>3-Attempt Assessment Policy
+        </h3>
+        <ul class="list-unstyled small text-muted d-flex flex-column gap-2 mb-0">
+          <li><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i><strong>Maximum 3 Attempts:</strong> Candidates have up to 3 attempts to pass the timed qualification assessment (70% threshold).</li>
+          <li><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i><strong>Recorded History:</strong> Every attempt records timestamp, objective score, practical response, and score breakdown.</li>
+          <li><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i><strong>Disqualification:</strong> Failing all 3 attempts marks the profile as disqualified. Duplicate email re-registrations are blocked.</li>
+          <li><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i><strong>Appeal Process:</strong> Disqualified applicants can log in and submit an appeal for administrator review and potential re-test.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Detailed Section 3: The 10-Stage Onboarding & Verification Pipeline #}
+<div class="card border-0 shadow-sm mb-5">
+  <div class="card-header bg-white py-4 px-4 px-md-5 border-bottom">
+    <div class="d-inline-flex align-items-center gap-2 mb-1 text-primary fw-bold small text-uppercase">
+      <i class="bi bi-diagram-3"></i> 10-Stage Pipeline
+    </div>
+    <h2 class="h3 fw-bold mb-1">The 10-Stage Onboarding &amp; Verification Journey</h2>
+    <p class="text-muted small mb-0">Understand the exact journey from initial application to becoming an officially verified workforce annotator.</p>
+  </div>
+  <div class="card-body p-4 p-md-5">
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 border rounded-3 bg-light h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-primary">Stage 1</span>
+            <span class="badge bg-secondary-subtle text-secondary small">Automated</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">Application &amp; Profiling</h3>
+          <p class="small text-muted mb-0">Submit contact info, track specialization, native language, dialect, and device specs.</p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 border rounded-3 bg-light h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-primary">Stage 2</span>
+            <span class="badge bg-secondary-subtle text-secondary small">Automated</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">Eligibility Screening</h3>
+          <p class="small text-muted mb-0">Automated duplicate check, age verification, and initial linguistic matrix matching.</p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 border rounded-3 bg-light h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-primary">Stage 3</span>
+            <span class="badge bg-secondary-subtle text-secondary small">Automated</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">Guidelines &amp; Honor Code</h3>
+          <p class="small text-muted mb-0">Review operational safety rules and pass the 100% integrity reading quiz.</p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 border rounded-3 bg-light h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-primary">Stage 4</span>
+            <span class="badge bg-secondary-subtle text-secondary small">Assessment</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">Qualification Assessment</h3>
+          <p class="small text-muted mb-0">Timed evaluation tailored to your language and track (Maximum 3 attempts permitted).</p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 border rounded-3 bg-light h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-primary">Stage 5</span>
+            <span class="badge bg-secondary-subtle text-secondary small">Automated</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">Scoring &amp; Practical Grading</h3>
+          <p class="small text-muted mb-0">Objective questions auto-scored (70% weight) plus practical evaluation (30% weight).</p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 border rounded-3 bg-light h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-primary">Stage 6</span>
+            <span class="badge bg-secondary-subtle text-secondary small">System Match</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">Fit-to-Need &amp; Pod Allocation</h3>
+          <p class="small text-muted mb-0">Candidate capacity is matched with active client language squads (Hausa, Yoruba, etc.).</p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 border rounded-3 bg-warning-subtle text-dark h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-warning text-dark">Stage 7</span>
+            <span class="badge bg-dark text-white small">Admin / HR Decision</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">Administrative Review</h3>
+          <p class="small text-muted mb-0">Authorized administrators and PMs review scores, responses, and approve advancement.</p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 border rounded-3 bg-light h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-primary">Stage 8</span>
+            <span class="badge bg-primary-subtle text-primary small">Legal Consent</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">Agreement &amp; Strict NDA</h3>
+          <p class="small text-muted mb-0">E-sign the independent contractor agreement, NDPR consent, and strict confidentiality NDA.</p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="p-3 border rounded-3 bg-info-subtle text-dark h-100">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-info text-dark">Stage 9</span>
+            <span class="badge bg-dark text-white small">Dual QA Grading</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">Supervised Calibration Tasks</h3>
+          <p class="small text-muted mb-0">Complete 10 calibration trial tasks graded by 2 independent blind QA reviewers.</p>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="p-3 border rounded-3 bg-success-subtle text-dark">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="badge bg-success">Stage 10</span>
+            <span class="badge bg-dark text-white small">Final Admin Cutover</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1 text-success">Official Workforce Verification &amp; Account Cutover</h3>
+          <p class="small text-muted mb-0">Final administrative verification upgrades your provisional account to full verified annotator status, unlocking production projects, higher compensation tiers, and specialist advancement.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Detailed Section 4: Compensation Transparency & Conduct #}
+<div class="row g-4 mb-5">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-inline-flex align-items-center gap-2 mb-2 text-success fw-bold small text-uppercase">
+          <i class="bi bi-cash-coin"></i> Transparent Compensation
+        </div>
+        <h2 class="h4 fw-bold mb-3">Honest Compensation Model</h2>
+        <p class="text-muted small mb-3">
+          We believe in complete transparency. We do not make misleading recruitment promises or guarantee salaried earnings.
+        </p>
+
+        <ul class="list-unstyled small text-muted d-flex flex-column gap-3 mb-4">
+          <li class="d-flex align-items-start gap-2">
+            <i class="bi bi-info-circle-fill text-primary mt-0.5"></i>
+            <div><strong>Independent Contractor Model:</strong> All contributors work as independent freelance contractors. There is no guaranteed volume or fixed monthly salary.</div>
+          </li>
+          <li class="d-flex align-items-start gap-2">
+            <i class="bi bi-info-circle-fill text-primary mt-0.5"></i>
+            <div><strong>Pay-per-Task Milestone Rate:</strong> Compensation is calculated per approved task or project batch, clearly displayed before claiming work.</div>
+          </li>
+          <li class="d-flex align-items-start gap-2">
+            <i class="bi bi-info-circle-fill text-primary mt-0.5"></i>
+            <div><strong>Reliable Local Payouts:</strong> Direct bank transfer disbursement via Paystack in Nigerian Naira (NGN) or USD equivalence for international accounts.</div>
+          </li>
+          <li class="d-flex align-items-start gap-2">
+            <i class="bi bi-info-circle-fill text-primary mt-0.5"></i>
+            <div><strong>Performance Bonuses:</strong> High-accuracy contributors (QA score &gt; 90%) qualify for specialist review roles and priority task queues.</div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-inline-flex align-items-center gap-2 mb-2 text-danger fw-bold small text-uppercase">
+          <i class="bi bi-lock-fill"></i> Privacy &amp; Conduct
+        </div>
+        <h2 class="h4 fw-bold mb-3">Confidentiality &amp; Code of Conduct</h2>
+        <p class="text-muted small mb-3">
+          Contributors handle proprietary AI evaluation data under strict legal and ethical obligations.
+        </p>
+
+        <ul class="list-unstyled small text-muted d-flex flex-column gap-3 mb-4">
+          <li class="d-flex align-items-start gap-2">
+            <i class="bi bi-shield-lock-fill text-danger mt-0.5"></i>
+            <div><strong>Strict Non-Disclosure (NDA):</strong> Prompts, model outputs, benchmark datasets, and red-teaming vectors are strictly confidential. Sharing or publishing project data is prohibited.</div>
+          </li>
+          <li class="d-flex align-items-start gap-2">
+            <i class="bi bi-shield-check text-primary mt-0.5"></i>
+            <div><strong>Data Protection (NDPR / NDPA 2023):</strong> Contributor application data and bank details are encrypted (Fernet AES-128-CBC) and processed in strict compliance with the Nigeria Data Protection Act 2023.</div>
+          </li>
+          <li class="d-flex align-items-start gap-2">
+            <i class="bi bi-clock-history text-warning mt-0.5"></i>
+            <div><strong>Availability &amp; Deadlines:</strong> Claimed tasks must be submitted within project deadlines (typically 4 hours per task). Abandoning claimed tasks reduces task allocation priority.</div>
+          </li>
+          <li class="d-flex align-items-start gap-2">
+            <i class="bi bi-award-fill text-success mt-0.5"></i>
+            <div><strong>Professional Integrity:</strong> We foster an inclusive, respectful environment with zero tolerance for harassment, cheating, or automated bots.</div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Final CTA Banner #}
+<div class="card border-0 shadow text-center p-4 p-md-5 rounded-4 bg-primary text-white">
+  <div class="card-body py-4">
+    <h2 class="display-6 fw-bold mb-3">Ready to Apply as a Contributor?</h2>
+    <p class="lead text-white-50 mb-4 mx-auto" style="max-width: 600px;">
+      Take the first step. Complete Stage 1 of the accreditation pipeline and showcase your African language expertise.
+    </p>
+    <a href="{{ url_for('onboard.apply') }}" class="btn btn-light btn-lg fw-bold px-5 py-3 text-primary shadow">
+      <i class="bi bi-person-workspace me-2"></i>Apply to Become a Contributor &rarr;
+    </a>
+  </div>
+</div>
+{% endblock %}

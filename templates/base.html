@@ -216,10 +216,10 @@
             <a class="nav-link" href="{{ url_for('public.landing') }}#redlab-engine"><i class="bi bi-cpu me-1" aria-hidden="true"></i>RedLab</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('public.landing') }}#faq"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>FAQ</a>
+            <a class="nav-link" href="{{ url_for('public.contributors') }}"><i class="bi bi-people-fill me-1 text-info" aria-hidden="true"></i>Contributors</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link text-info" href="{{ url_for('onboard.apply') }}"><i class="bi bi-person-workspace me-1" aria-hidden="true"></i>Work with Brydl</a>
+            <a class="nav-link" href="{{ url_for('public.landing') }}#faq"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>FAQ</a>
           </li>
         </ul>
 
@@ -231,7 +231,7 @@
             </a>
           </li>
           <li class="nav-item">
-            <a class="btn btn-primary btn-sm px-3 fw-bold d-inline-flex align-items-center gap-1 shadow-xs" href="#inquiry">
+            <a class="btn btn-primary btn-sm px-3 fw-bold d-inline-flex align-items-center gap-1 shadow-xs" href="{{ url_for('public.landing') }}#inquiry">
               <i class="bi bi-shield-check"></i>
               <span>Request Evaluation</span>
             </a>
@@ -265,93 +265,25 @@
     {% block content %}{% endblock %}
   </main>
 
-  {# -------------------------------------------------------- Modern 5-Column Footer #}
-  <footer class="brydl-footer bg-dark text-white pt-5 pb-4 border-top border-secondary border-opacity-25 mt-auto">
-    <div class="container">
-      <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
-        <!-- COLUMN 1: BRAND -->
-        <div class="col-12 col-md-4 col-lg-4">
-          <div class="d-flex align-items-center gap-2 mb-3">
-            <img src="{{ url_for('static', filename='brand/logo-64.png') }}"
-                 alt="Brydl AI mark" width="28" height="28" class="rounded">
-            <span class="fw-bold fs-5 text-white tracking-tight">Brydl <span class="text-white-50 fw-normal">AI</span></span>
-          </div>
-          <p class="text-white-50 small mb-3 lh-base" style="max-width: 340px;">
-            Brydl advances African-language AI evaluation and safety through native-language testing, human expertise and structured research. We help investigate how AI systems behave across the languages and contexts they serve.
-          </p>
-          <div class="d-flex flex-column gap-1 small text-white-50">
-            <span class="d-inline-flex align-items-center gap-1.5"><i class="bi bi-geo-alt-fill text-primary" aria-hidden="true"></i> Kano, Nigeria</span>
-            <span class="d-inline-flex align-items-center gap-1.5"><i class="bi bi-shield-check text-success" aria-hidden="true"></i> African-Language AI Evaluation &amp; Safety</span>
-            <span class="d-inline-flex align-items-center gap-1.5"><i class="bi bi-building text-info" aria-hidden="true"></i> A Gretek Technologies initiative</span>
-          </div>
-        </div>
-
-        <!-- COLUMN 2: EXPLORE -->
-        <div class="col-6 col-md-2 col-lg-2">
-          <h4 class="text-uppercase small fw-bold text-white tracking-wider mb-3">Explore</h4>
-          <ul class="list-unstyled d-flex flex-column gap-2 small text-white-50 mb-0">
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}">Home</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#clients">About Brydl</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#how">Our Approach</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#research">Research</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#research">N-ATLaS Evaluation</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#redlab-engine">RedLab</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#inquiry">Contact</a></li>
-          </ul>
-        </div>
-
-        <!-- COLUMN 3: CAPABILITIES -->
-        <div class="col-6 col-md-2 col-lg-2">
-          <h4 class="text-uppercase small fw-bold text-white tracking-wider mb-3">Capabilities</h4>
-          <ul class="list-unstyled d-flex flex-column gap-2 small text-white-50 mb-0">
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#core-pillars">AI Safety Evaluation</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#core-pillars">African-Language Eval</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#redlab-engine">Red-Teaming (RedLab)</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#core-pillars">Human Evaluation</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#core-pillars">Data Annotation</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#core-pillars">Preference Data (RLHF)</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#core-pillars">Speech &amp; Accent Data</a></li>
-          </ul>
-        </div>
-
-        <!-- COLUMN 4: FOR CONTRIBUTORS -->
-        <div class="col-6 col-md-2 col-lg-2">
-          <h4 class="text-uppercase small fw-bold text-white tracking-wider mb-3">Contributors</h4>
-          <ul class="list-unstyled d-flex flex-column gap-2 small text-white-50 mb-0">
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('onboard.apply') }}">Become a Contributor</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('onboard.guidelines') }}">Contributor Guidelines</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.policies') }}">Contributor Policies</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.terms') }}">Contributor Terms</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('auth.login') }}">Contributor Sign In</a></li>
-          </ul>
-        </div>
-
-        <!-- COLUMN 5: COMPANY & INFO -->
-        <div class="col-6 col-md-2 col-lg-2">
-          <h4 class="text-uppercase small fw-bold text-white tracking-wider mb-3">Company &amp; Legal</h4>
-          <ul class="list-unstyled d-flex flex-column gap-2 small text-white-50 mb-0">
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}">Gretek Technologies</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.privacy') }}">Data Protection (NDPR)</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.terms') }}">Terms &amp; Conditions</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.policies') }}">Contributor Policies</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.landing') }}#research">Research Methodology</a></li>
-            <li><a class="text-white-50 text-decoration-none brydl-footer-link" href="mailto:inquiry@brydldata.com.ng">inquiry@brydldata.com.ng</a></li>
-          </ul>
-        </div>
+  {% block footer %}
+  {# -------------------------------------------------------- Lean Internal App Footer #}
+  <footer class="brydl-app-footer brydl-footer bg-dark text-white py-3 border-top border-secondary border-opacity-25 mt-auto">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-white-50">
+      <div class="d-flex align-items-center gap-2">
+        <span class="fw-semibold text-white">Brydl © 2026</span>
+        <span>Gretek Technologies. All rights reserved.</span>
       </div>
-
-      <!-- BOTTOM ROW -->
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 pt-4 small text-white-50">
-        <div class="d-flex align-items-center gap-2">
-          <span>Brydl © 2026 · Gretek Technologies. All rights reserved.</span>
-        </div>
-        <div class="d-flex flex-wrap justify-content-center align-items-center gap-3">
-          <span>Brydl is a Gretek Technologies initiative.</span>
-          <span><i class="bi bi-clock me-1" aria-hidden="true"></i>All times shown in UTC</span>
-        </div>
+      <div class="d-flex flex-wrap justify-content-center align-items-center gap-3">
+        <a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.privacy') }}">Privacy Notice (NDPR)</a>
+        <a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.terms') }}">Terms</a>
+        <a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.policies') }}">Policies</a>
+        <a class="text-white-50 text-decoration-none brydl-footer-link" href="{{ url_for('public.contributors') }}">Contributors</a>
+        <a class="text-white-50 text-decoration-none brydl-footer-link" href="mailto:inquiry@brydldata.com.ng"><i class="bi bi-envelope me-1"></i>Contact</a>
+        <span><i class="bi bi-clock me-1" aria-hidden="true"></i>All times shown in UTC</span>
       </div>
     </div>
   </footer>
+  {% endblock %}
 
   {% if current_user.is_authenticated %}
     {% include "components/staff_sidebar.html" %}

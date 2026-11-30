@@ -126,6 +126,25 @@ def offline():
     return render_template("offline.html")
 
 
+@public_bp.route("/careers")
+@public_bp.route("/contributors")
+def contributors():
+    """Render the Stage A Contributor Information and Opportunity Page.
+
+    Provides prospective annotators and linguists with comprehensive details on:
+    - What Brydl does and why African-language contributors are needed.
+    - Contributor and annotator roles, specializations, and task types.
+    - Languages currently in demand (Hausa, Yoruba, Igbo, Pidgin, Swahili, Amharic, etc.).
+    - Eligibility requirements and equipment standards.
+    - 3-attempt qualification assessment policy and scoring criteria.
+    - 10-stage onboarding and verification pipeline.
+    - Transparent milestone compensation model (no exaggerated recruitment promises).
+    - Availability, time expectations, code of conduct, and strict NDA/NDPR compliance.
+    """
+    from onboarding_bank import SPECIALIZATION_TRACKS_META
+    return render_template("contributors.html", tracks=SPECIALIZATION_TRACKS_META)
+
+
 @public_bp.route("/privacy")
 def privacy():
     """Render the NDPR and NDPA 2023 Contributor Privacy Notice (public, no auth).

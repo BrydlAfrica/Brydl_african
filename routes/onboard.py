@@ -33,6 +33,7 @@ from flask_wtf.csrf import ValidationError, validate_csrf
 
 from audit import log_event
 from extensions import db
+from routes import dashboard_endpoint_for_role
 from models import (
     APPLICANT_DECISIONS,
     APPLICANT_STAGES,
@@ -78,9 +79,26 @@ def _get_or_create_applicant_for_user(user: User) -> Applicant:
 def apply():
     """Stage 1: Annotator application, specialization track selection & profiling."""
     if current_user.is_authenticated:
+        if current_user.role != "annotator":
+            flash(
+                f"You are currently signed in as a staff member ({current_user.role.title()}). "
+                "Administrative and staff accounts cannot apply as contributors. "
+                "Please sign out to submit a contributor application.",
+                "warning",
+            )
+            return redirect(url_for(dashboard_endpoint_for_role(current_user.role)))
+
+        if getattr(current_user, "is_verified", False):
+            flash("You are already an officially verified annotator.", "info")
+            return redirect(url_for("annotator.dashboard"))
+
         applicant = getattr(current_user, "applicant_profile", None)
-        if applicant and applicant.stage != "apply":
-            return redirect(url_for("onboard.status"))
+        if applicant:
+            if getattr(applicant, "is_disqualified", False):
+                flash("Your application is currently marked as disqualified. You can review your status or submit an appeal.", "warning")
+                return redirect(url_for("onboard.status"))
+            if applicant.stage != "apply":
+                return redirect(url_for("onboard.status"))
 
     if request.method == "POST":
         try:
@@ -122,7 +140,17 @@ def apply():
         else:
             existing_user = db.session.query(User).filter_by(email=email).first()
             if existing_user:
-                flash("An account with this email already exists. Please log in first.", "warning")
+                if existing_user.role != "annotator":
+                    flash("An account with this email address is registered as platform staff and cannot apply as a contributor.", "danger")
+                    return render_template("onboarding/apply.html", tracks=SPECIALIZATION_TRACKS_META)
+                if getattr(existing_user, "is_verified", False):
+                    flash("An account with this email is already an officially verified annotator. Please sign in.", "warning")
+                    return redirect(url_for("auth.login"))
+                existing_applicant = getattr(existing_user, "applicant_profile", None)
+                if existing_applicant and getattr(existing_applicant, "is_disqualified", False):
+                    flash("An application with this email address has reached the maximum qualification attempts and is disqualified. Please sign in to submit an appeal.", "warning")
+                    return redirect(url_for("auth.login"))
+                flash("An account with this email address already exists. Please log in first.", "warning")
                 return redirect(url_for("auth.login", next=url_for("onboard.apply")))
 
             user = User(
@@ -154,7 +182,6 @@ def apply():
         applicant.weekly_hours = weekly_hours
         applicant.stage = "guidelines"
 
-        db.session.commit()
         log_event(
             "onboarding.applied",
             actor=user,
@@ -166,6 +193,7 @@ def apply():
                 "dialect": applicant.dialect,
             },
         )
+        db.session.commit()
         flash("Application submitted successfully! Please review the Brydl AI Guidelines.", "success")
         return redirect(url_for("onboard.guidelines"))
 
@@ -223,7 +251,6 @@ def guidelines_quiz():
             applicant.guidelines_passed = True
             applicant.guidelines_passed_at = utc_now()
             applicant.stage = "test"
-            db.session.commit()
             log_event(
                 "onboarding.guidelines_passed",
                 actor=current_user,
@@ -231,6 +258,7 @@ def guidelines_quiz():
                 entity_id=applicant.id,
                 detail={"score": percent, "track": applicant.specialization_track},
             )
+            db.session.commit()
             flash("Perfect score! Guidelines quiz passed. You may now start your qualification test.", "success")
             return redirect(url_for("onboard.test"))
         else:
@@ -266,6 +294,18 @@ def test():
         flash("Please complete and pass the guidelines quiz before starting the test.", "warning")
         return redirect(url_for("onboard.guidelines"))
 
+    if getattr(applicant, "is_disqualified", False) or (applicant.test_attempts_count >= 3 and not applicant.test_passed):
+        flash(
+            "Your application is currently disqualified as you have exhausted all 3 assessment attempts. "
+            "You can review your attempt history or submit an appeal on your status dashboard.",
+            "warning",
+        )
+        return redirect(url_for("onboard.status"))
+
+    if applicant.test_passed:
+        flash("You have already passed your qualification assessment.", "info")
+        return redirect(url_for("onboard.status"))
+
     test_bank = get_track_assessment(applicant.specialization_track, applicant.primary_language)
     track_meta = SPECIALIZATION_TRACKS_META.get(
         applicant.specialization_track, SPECIALIZATION_TRACKS_META["translation"]
@@ -277,6 +317,10 @@ def test():
         except ValidationError:
             flash("Security check failed. Please try again.", "warning")
             return redirect(url_for("onboard.test"))
+
+        if getattr(applicant, "is_disqualified", False) or applicant.test_attempts_count >= 3:
+            flash("You cannot submit further tests. Maximum 3 attempts reached.", "warning")
+            return redirect(url_for("onboard.status"))
 
         auto_correct = 0
         auto_total = 0
@@ -300,6 +344,19 @@ def test():
         practical_score = 85 if len(practical_response) >= 40 else (50 if practical_response else 0)
         composite_score = int((obj_percent * 0.7) + (practical_score * 0.3))
 
+        passed = composite_score >= 70
+
+        # Record attempt in history
+        attempt_num = applicant.record_attempt(
+            score_auto=obj_percent,
+            score_reviewer=practical_score,
+            score_composite=composite_score,
+            passed=passed,
+            track=applicant.specialization_track,
+            language=applicant.primary_language,
+            answers=answers_record,
+        )
+
         applicant.test_score_auto = obj_percent
         applicant.test_score_reviewer = practical_score
         applicant.test_score_composite = composite_score
@@ -311,60 +368,165 @@ def test():
         applicant.assigned_pod = pod_name
         applicant.pod_capacity_fit = True
 
-        # Stage 6: Decision Gating
-        if composite_score >= 85:
-            applicant.admin_decision = "approved"
+        if passed:
             applicant.test_passed = True
+            applicant.is_disqualified = False
             applicant.stage = "decision"
-            flash(f"Test completed! Score: {composite_score}%. Your application is approved for contractor agreement sign-off.", "success")
-        elif composite_score >= 70:
-            applicant.admin_decision = "pending"
-            applicant.stage = "decision"
-            flash(f"Test completed! Score: {composite_score}%. Your assessment has been routed to PM review.", "info")
-        else:
-            applicant.admin_decision = "declined"
-            applicant.stage = "declined"
-            flash(f"Test completed. Score: {composite_score}%. Unfortunately, this does not meet our current threshold.", "warning")
+            if composite_score >= 85:
+                applicant.admin_decision = "approved"
+                flash(f"Outstanding! You passed the qualification assessment on attempt {attempt_num} with a score of {composite_score}%. Approved for contractor agreement.", "success")
+            else:
+                applicant.admin_decision = "pending"
+                flash(f"Assessment completed! You passed on attempt {attempt_num} with a score of {composite_score}%. Your assessment has been routed to PM/HR review.", "info")
 
-        db.session.commit()
-        log_event(
-            "onboarding.test_submitted",
-            actor=current_user,
-            entity_type="applicant",
-            entity_id=applicant.id,
-            detail={
-                "score": composite_score,
-                "track": applicant.specialization_track,
-                "decision": applicant.admin_decision,
-            },
-        )
+            log_event(
+                "onboarding.test_submitted",
+                actor=current_user,
+                entity_type="applicant",
+                entity_id=applicant.id,
+                detail={
+                    "score": composite_score,
+                    "track": applicant.specialization_track,
+                    "attempt": attempt_num,
+                    "passed": True,
+                    "decision": applicant.admin_decision,
+                },
+            )
+            db.session.commit()
+        else:
+            applicant.test_passed = False
+            if applicant.test_attempts_count < 3:
+                remaining = 3 - applicant.test_attempts_count
+                applicant.stage = "test"
+                applicant.admin_decision = "pending"
+                flash(
+                    f"Assessment score: {composite_score}%. The passing threshold is 70%. Attempt {attempt_num} of 3 used ({remaining} attempt(s) remaining). Please review the track guidelines before retrying.",
+                    "warning",
+                )
+                log_event(
+                    "onboarding.test_attempt_failed",
+                    actor=current_user,
+                    entity_type="applicant",
+                    entity_id=applicant.id,
+                    detail={
+                        "score": composite_score,
+                        "track": applicant.specialization_track,
+                        "attempt": attempt_num,
+                        "remaining": remaining,
+                    },
+                )
+                db.session.commit()
+            else:
+                applicant.is_disqualified = True
+                applicant.disqualified_at = utc_now()
+                applicant.disqualification_reason = f"Failed 3 qualification assessment attempts (Final score: {composite_score}%)"
+                applicant.stage = "declined"
+                applicant.admin_decision = "declined"
+                flash(
+                    f"Assessment score: {composite_score}%. You have exhausted the maximum of 3 qualification assessment attempts and your application has been marked as disqualified. You may review your attempt history and submit an appeal for administrator review.",
+                    "danger",
+                )
+                log_event(
+                    "onboarding.test_disqualified",
+                    actor=current_user,
+                    entity_type="applicant",
+                    entity_id=applicant.id,
+                    detail={
+                        "score": composite_score,
+                        "track": applicant.specialization_track,
+                        "attempt": attempt_num,
+                        "reason": applicant.disqualification_reason,
+                    },
+                )
+                db.session.commit()
+
+        return redirect(url_for("onboard.status"))
+
         return redirect(url_for("onboard.status"))
 
     if not applicant.test_started_at:
         applicant.test_started_at = utc_now()
         db.session.commit()
 
+    attempts_left = max(0, 3 - applicant.test_attempts_count)
+
     return render_template(
         "onboarding/test.html",
         applicant=applicant,
         track_meta=track_meta,
         test_bank=test_bank,
+        attempts_left=attempts_left,
+        attempts_count=applicant.test_attempts_count,
     )
 
 
 @onboard_bp.route("/status", methods=["GET"])
 @login_required
 def status():
-    """Stage 4/5/6: Onboarding status dashboard and 9-stage visual stepper."""
+    """Stage 4/5/6: Onboarding status dashboard, 10-stage stepper & appeal portal."""
     applicant = _get_or_create_applicant_for_user(current_user)
     track_meta = SPECIALIZATION_TRACKS_META.get(
         applicant.specialization_track, SPECIALIZATION_TRACKS_META["translation"]
     )
+    attempts_history = applicant.get_attempts_history()
+    attempts_left = max(0, 3 - applicant.test_attempts_count)
+
     return render_template(
         "onboarding/status.html",
         applicant=applicant,
         track_meta=track_meta,
+        attempts_history=attempts_history,
+        attempts_left=attempts_left,
+        attempts_count=applicant.test_attempts_count,
     )
+
+
+@onboard_bp.route("/appeal", methods=["POST"])
+@login_required
+def submit_appeal():
+    """Allow disqualified or declined applicants to submit an appeal / review request."""
+    applicant = getattr(current_user, "applicant_profile", None)
+    if not applicant:
+        abort(404)
+
+    if not getattr(applicant, "is_disqualified", False) and applicant.test_attempts_count < 3 and applicant.admin_decision != "declined":
+        flash("You can only submit an appeal if your application is disqualified or declined.", "info")
+        return redirect(url_for("onboard.status"))
+
+    if applicant.appeal_status == "pending":
+        flash("An appeal is already pending administrator review.", "warning")
+        return redirect(url_for("onboard.status"))
+
+    try:
+        validate_csrf(request.form.get("csrf_token", ""))
+    except ValidationError:
+        flash("Security check failed. Please try again.", "warning")
+        return redirect(url_for("onboard.status"))
+
+    appeal_notes = request.form.get("appeal_notes", "").strip()
+    if not appeal_notes or len(appeal_notes) < 10:
+        flash("Please provide a detailed explanation (minimum 10 characters) for your appeal.", "warning")
+        return redirect(url_for("onboard.status"))
+
+    applicant.appeal_notes = appeal_notes
+    applicant.appeal_submitted_at = utc_now()
+    applicant.appeal_status = "pending"
+
+    log_event(
+        "onboarding.appeal_submitted",
+        actor=current_user,
+        entity_type="applicant",
+        entity_id=applicant.id,
+        detail={
+            "attempts_used": applicant.test_attempts_count,
+            "last_score": applicant.test_score_composite,
+            "track": applicant.specialization_track,
+            "notes": appeal_notes[:200],
+        },
+    )
+    db.session.commit()
+    flash("Your appeal has been submitted successfully. An administrator will review your application and attempt history.", "success")
+    return redirect(url_for("onboard.status"))
 
 
 @onboard_bp.route("/agreement", methods=["GET", "POST"])
@@ -403,7 +565,6 @@ def agreement():
         applicant.agreement_signed_at = utc_now()
         applicant.stage = "trial"
 
-        db.session.commit()
         log_event(
             "onboarding.agreement_signed",
             actor=current_user,
@@ -411,6 +572,7 @@ def agreement():
             entity_id=applicant.id,
             detail={"signature_name": signature_name, "hash": sig_hash[:16]},
         )
+        db.session.commit()
         flash("Contractor Agreement e-signed successfully! Welcome to your Stage 8 Calibration Trial Batch.", "success")
         return redirect(url_for("onboard.trial"))
 
@@ -509,7 +671,6 @@ def trial_submit():
         applicant.trial_score_average = Decimal("91.00")
         applicant.trial_completed_at = utc_now()
         applicant.stage = "active"
-        db.session.commit()
         log_event(
             "onboarding.trial_graduated",
             actor=current_user,
@@ -521,6 +682,7 @@ def trial_submit():
                 "track": applicant.specialization_track,
             },
         )
+        db.session.commit()
         flash("Congratulations! You have completed all 10 calibration tasks and graduated to the Active Annotator Workforce!", "success")
         return redirect(url_for("annotator.dashboard"))
 

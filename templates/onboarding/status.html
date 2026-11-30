@@ -13,6 +13,9 @@
             <div class="d-flex align-items-center gap-2 mb-2">
               <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Applicant #{{ applicant.id }}</span>
               <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi {{ track_meta.icon }} me-1"></i>{{ track_meta.short_title }} Track</span>
+              {% if applicant.is_disqualified %}
+                <span class="badge bg-danger text-white"><i class="bi bi-x-octagon-fill me-1"></i>Disqualified</span>
+              {% endif %}
             </div>
             <h1 class="h4 mb-1 fw-bold">{{ applicant.user.name }}</h1>
             <p class="text-muted small mb-0">
@@ -23,29 +26,37 @@
           </div>
 
           <div>
-            {% if applicant.stage == 'active' %}
+            {% if applicant.is_disqualified %}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 fs-6">
+                <i class="bi bi-x-octagon-fill me-1"></i>Stage 4: Disqualified (3 Attempts Used)
+              </span>
+            {% elif applicant.stage == 'active' %}
               <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fs-6">
-                <i class="bi bi-check-circle-fill me-1"></i>Stage 9: Active Workforce
+                <i class="bi bi-check-circle-fill me-1"></i>Stage 10: Active Workforce
               </span>
             {% elif applicant.stage == 'trial' %}
               <span class="badge bg-info-subtle text-info border border-info-subtle px-3 py-2 fs-6">
-                <i class="bi bi-hourglass-split me-1"></i>Stage 8: Calibration Trial Batch
+                <i class="bi bi-hourglass-split me-1"></i>Stage 9: Calibration Trial Batch
               </span>
-            {% elif applicant.admin_decision == 'approved' %}
+            {% elif applicant.stage == 'agreement' or applicant.admin_decision == 'approved' %}
               <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fs-6">
-                <i class="bi bi-shield-check me-1"></i>Stage 6: Approved by Admin
+                <i class="bi bi-shield-check me-1"></i>Stage 7: Approved by Admin
               </span>
             {% elif applicant.admin_decision == 'waitlisted' %}
               <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2 fs-6">
-                <i class="bi bi-pause-circle me-1"></i>Stage 5/6: Talent Pool Waitlisted
+                <i class="bi bi-pause-circle me-1"></i>Stage 6: Talent Pool Waitlisted
               </span>
             {% elif applicant.admin_decision == 'declined' %}
               <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 fs-6">
-                <i class="bi bi-x-circle me-1"></i>Stage 6: Application Declined
+                <i class="bi bi-x-circle me-1"></i>Stage 7: Application Declined
+              </span>
+            {% elif applicant.test_passed %}
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fs-6">
+                <i class="bi bi-clock me-1"></i>Stage 5/6: Scoring &amp; Pod Review
               </span>
             {% else %}
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fs-6">
-                <i class="bi bi-clock me-1"></i>Stage 4: Scoring &amp; Review
+              <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2 fs-6">
+                <i class="bi bi-pencil-square me-1"></i>Stage 4: Qualification Assessment
               </span>
             {% endif %}
           </div>
@@ -53,105 +64,265 @@
       </div>
     </div>
 
-    {# 9-Stage Visual Lifecycle Stepper #}
+    {# 10-Stage Visual Lifecycle Stepper #}
     <div class="card brydl-card mb-4">
-      <div class="card-header brydl-card-header">
-        <h2 class="h6 fw-bold mb-0">9-Stage Workforce Qualification Stepper &bull; {{ track_meta.short_title }}</h2>
+      <div class="card-header brydl-card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">10-Stage Contributor Onboarding &amp; Verification Pipeline</h2>
+        <span class="badge bg-primary-subtle text-primary small">{{ track_meta.short_title }}</span>
       </div>
-      <div class="card-body p-4">
+      <div class="card-body p-3">
         <div class="row g-2 text-center small font-monospace">
           {# Stage 1 #}
           <div class="col-6 col-md-4 col-lg">
             <div class="p-2 border rounded bg-success-subtle text-success h-100">
               <i class="bi bi-check-circle-fill d-block mb-1 fs-5"></i>
               <strong>1. Apply</strong>
-              <div class="text-muted" style="font-size: 0.75rem;">Profile &amp; Track</div>
+              <div class="text-muted" style="font-size: 0.7rem;">Profile</div>
+              <span class="badge bg-dark-subtle text-dark-emphasis" style="font-size: 0.6rem;">Automated</span>
             </div>
           </div>
 
           {# Stage 2 #}
           <div class="col-6 col-md-4 col-lg">
-            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.guidelines_passed else 'bg-body-tertiary text-muted' }} h-100">
-              <i class="bi {{ 'bi-check-circle-fill' if applicant.guidelines_passed else 'bi-circle' }} d-block mb-1 fs-5"></i>
-              <strong>2. Guidelines</strong>
-              <div class="text-muted" style="font-size: 0.75rem;">{{ applicant.guidelines_quiz_score }}% Score</div>
+            <div class="p-2 border rounded bg-success-subtle text-success h-100">
+              <i class="bi bi-check-circle-fill d-block mb-1 fs-5"></i>
+              <strong>2. Eligibility</strong>
+              <div class="text-muted" style="font-size: 0.7rem;">Verified</div>
+              <span class="badge bg-dark-subtle text-dark-emphasis" style="font-size: 0.6rem;">Automated</span>
             </div>
           </div>
 
           {# Stage 3 #}
           <div class="col-6 col-md-4 col-lg">
-            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.test_submitted_at else 'bg-body-tertiary text-muted' }} h-100">
-              <i class="bi {{ 'bi-check-circle-fill' if applicant.test_submitted_at else 'bi-circle' }} d-block mb-1 fs-5"></i>
-              <strong>3. Test</strong>
-              <div class="text-muted" style="font-size: 0.75rem;">{{ track_meta.short_title }}</div>
+            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.guidelines_passed else 'bg-body-tertiary text-muted' }} h-100">
+              <i class="bi {{ 'bi-check-circle-fill' if applicant.guidelines_passed else 'bi-circle' }} d-block mb-1 fs-5"></i>
+              <strong>3. Guidelines</strong>
+              <div class="text-muted" style="font-size: 0.7rem;">{{ applicant.guidelines_quiz_score }}% Score</div>
+              <span class="badge bg-dark-subtle text-dark-emphasis" style="font-size: 0.6rem;">Quiz 100%</span>
             </div>
           </div>
 
           {# Stage 4 #}
           <div class="col-6 col-md-4 col-lg">
-            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.test_score_composite > 0 else 'bg-body-tertiary text-muted' }} h-100">
-              <i class="bi {{ 'bi-check-circle-fill' if applicant.test_score_composite > 0 else 'bi-circle' }} d-block mb-1 fs-5"></i>
-              <strong>4. Score</strong>
-              <div class="text-muted" style="font-size: 0.75rem;">{{ applicant.test_score_composite }}% Composite</div>
+            <div class="p-2 border rounded {{ 'bg-danger-subtle text-danger' if applicant.is_disqualified else ('bg-success-subtle text-success' if applicant.test_passed else 'bg-body-tertiary text-muted') }} h-100">
+              <i class="bi {{ 'bi-x-octagon-fill' if applicant.is_disqualified else ('bi-check-circle-fill' if applicant.test_passed else 'bi-circle') }} d-block mb-1 fs-5"></i>
+              <strong>4. Test</strong>
+              <div class="text-muted" style="font-size: 0.7rem;">{{ applicant.test_attempts_count }}/3 Tries</div>
+              <span class="badge bg-dark-subtle text-dark-emphasis" style="font-size: 0.6rem;">Assessment</span>
             </div>
           </div>
 
           {# Stage 5 #}
           <div class="col-6 col-md-4 col-lg">
-            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.assigned_pod else 'bg-body-tertiary text-muted' }} h-100">
-              <i class="bi {{ 'bi-check-circle-fill' if applicant.assigned_pod else 'bi-circle' }} d-block mb-1 fs-5"></i>
-              <strong>5. Fit to Need</strong>
-              <div class="text-muted" style="font-size: 0.75rem;">Pod Match</div>
+            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.test_score_composite > 0 and applicant.test_passed else 'bg-body-tertiary text-muted' }} h-100">
+              <i class="bi {{ 'bi-check-circle-fill' if applicant.test_score_composite > 0 and applicant.test_passed else 'bi-circle' }} d-block mb-1 fs-5"></i>
+              <strong>5. Score</strong>
+              <div class="text-muted" style="font-size: 0.7rem;">{{ applicant.test_score_composite }}% Comp</div>
+              <span class="badge bg-dark-subtle text-dark-emphasis" style="font-size: 0.6rem;">Automated</span>
             </div>
           </div>
 
           {# Stage 6 #}
           <div class="col-6 col-md-4 col-lg">
-            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.admin_decision == 'approved' else ('bg-danger-subtle text-danger' if applicant.admin_decision == 'declined' else 'bg-body-tertiary text-muted') }} h-100">
-              <i class="bi {{ 'bi-check-circle-fill' if applicant.admin_decision == 'approved' else 'bi-circle' }} d-block mb-1 fs-5"></i>
-              <strong>6. Decision</strong>
-              <div class="text-muted" style="font-size: 0.75rem;">{{ applicant.admin_decision|capitalize }}</div>
+            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.assigned_pod else 'bg-body-tertiary text-muted' }} h-100">
+              <i class="bi {{ 'bi-check-circle-fill' if applicant.assigned_pod else 'bi-circle' }} d-block mb-1 fs-5"></i>
+              <strong>6. Pod Fit</strong>
+              <div class="text-muted" style="font-size: 0.7rem;">Squad Match</div>
+              <span class="badge bg-dark-subtle text-dark-emphasis" style="font-size: 0.6rem;">Capacity</span>
             </div>
           </div>
 
           {# Stage 7 #}
           <div class="col-6 col-md-4 col-lg">
-            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.agreement_signed_at else 'bg-body-tertiary text-muted' }} h-100">
-              <i class="bi {{ 'bi-check-circle-fill' if applicant.agreement_signed_at else 'bi-circle' }} d-block mb-1 fs-5"></i>
-              <strong>7. Agreement</strong>
-              <div class="text-muted" style="font-size: 0.75rem;">NDA E-Signed</div>
+            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.admin_decision == 'approved' or applicant.stage in ('agreement', 'trial', 'active') else ('bg-danger-subtle text-danger' if applicant.admin_decision == 'declined' else 'bg-body-tertiary text-muted') }} h-100">
+              <i class="bi {{ 'bi-check-circle-fill' if applicant.admin_decision == 'approved' or applicant.stage in ('agreement', 'trial', 'active') else 'bi-circle' }} d-block mb-1 fs-5"></i>
+              <strong>7. Decision</strong>
+              <div class="text-muted" style="font-size: 0.7rem;">{{ applicant.admin_decision|capitalize }}</div>
+              <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 0.6rem;">HR / Admin</span>
             </div>
           </div>
 
           {# Stage 8 #}
           <div class="col-6 col-md-4 col-lg">
-            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.trial_passed else 'bg-body-tertiary text-muted' }} h-100">
-              <i class="bi {{ 'bi-check-circle-fill' if applicant.trial_passed else 'bi-circle' }} d-block mb-1 fs-5"></i>
-              <strong>8. Trial</strong>
-              <div class="text-muted" style="font-size: 0.75rem;">10 Tasks</div>
+            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.agreement_signed_at else 'bg-body-tertiary text-muted' }} h-100">
+              <i class="bi {{ 'bi-check-circle-fill' if applicant.agreement_signed_at else 'bi-circle' }} d-block mb-1 fs-5"></i>
+              <strong>8. NDA</strong>
+              <div class="text-muted" style="font-size: 0.7rem;">Contract</div>
+              <span class="badge bg-primary-subtle text-primary" style="font-size: 0.6rem;">E-Sign</span>
             </div>
           </div>
 
           {# Stage 9 #}
           <div class="col-6 col-md-4 col-lg">
-            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.stage == 'active' else 'bg-body-tertiary text-muted' }} h-100">
-              <i class="bi {{ 'bi-award-fill' if applicant.stage == 'active' else 'bi-circle' }} d-block mb-1 fs-5"></i>
-              <strong>9. Active</strong>
-              <div class="text-muted" style="font-size: 0.75rem;">Production</div>
+            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.trial_passed else 'bg-body-tertiary text-muted' }} h-100">
+              <i class="bi {{ 'bi-check-circle-fill' if applicant.trial_passed else 'bi-circle' }} d-block mb-1 fs-5"></i>
+              <strong>9. Trial</strong>
+              <div class="text-muted" style="font-size: 0.7rem;">10 Tasks</div>
+              <span class="badge bg-info-subtle text-info-emphasis" style="font-size: 0.6rem;">Dual QA</span>
+            </div>
+          </div>
+
+          {# Stage 10 #}
+          <div class="col-6 col-md-4 col-lg">
+            <div class="p-2 border rounded {{ 'bg-success-subtle text-success' if applicant.stage == 'active' or applicant.verification_status == 'verified' else 'bg-body-tertiary text-muted' }} h-100">
+              <i class="bi {{ 'bi-award-fill' if applicant.stage == 'active' or applicant.verification_status == 'verified' else 'bi-circle' }} d-block mb-1 fs-5"></i>
+              <strong>10. Verified</strong>
+              <div class="text-muted" style="font-size: 0.7rem;">Cutover</div>
+              <span class="badge bg-success-subtle text-success-emphasis" style="font-size: 0.6rem;">Admin</span>
             </div>
           </div>
         </div>
       </div>
     </div>
 
+    {# Stage 4: Qualification Assessment & Attempt History Table #}
+    {% if attempts_history %}
+    <div class="card brydl-card mb-4">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">
+          <i class="bi bi-clock-history text-primary me-2"></i>Qualification Assessment Attempt History
+        </h2>
+        <span class="badge {% if applicant.test_passed %}bg-success{% elif applicant.is_disqualified %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+          {{ applicant.test_attempts_count }} of 3 Attempts Used
+        </span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Attempt</th>
+                <th>Date &amp; Time (UTC)</th>
+                <th>Track &amp; Language</th>
+                <th>Objective Score</th>
+                <th>Practical Score</th>
+                <th>Composite Score</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for att in attempts_history %}
+              <tr>
+                <td class="fw-bold">Attempt #{{ att.attempt }}</td>
+                <td>{{ att.timestamp[:19].replace('T', ' ') if att.timestamp else '-' }}</td>
+                <td>{{ att.track|capitalize }} &bull; {{ att.language|capitalize }}</td>
+                <td>{{ att.score_auto }}%</td>
+                <td>{{ att.score_reviewer }}%</td>
+                <td class="fw-bold">{{ att.score_composite }}%</td>
+                <td>
+                  {% if att.passed %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle-fill me-1"></i>Passed (&ge;70%)</span>
+                  {% else %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="bi bi-x-circle-fill me-1"></i>Did Not Meet Threshold</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {# Appeal Granted Banner #}
+    {% if applicant.appeal_status == 'granted' and not applicant.is_disqualified %}
+    <div class="card border-success border-2 shadow-sm mb-4">
+      <div class="card-header bg-success text-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-check-circle-fill me-2"></i>Appeal Approved &bull; Re-Test Granted</h2>
+        <span class="badge bg-white text-success fw-bold">Active Re-Test</span>
+      </div>
+      <div class="card-body p-4">
+        <div class="p-3 bg-success-subtle text-success-emphasis border border-success rounded-3 mb-3">
+          <p class="small mb-2">
+            An administrator has reviewed your appeal and granted an assessment re-test.
+            {% if applicant.appeal_decision_notes %}
+              <br><strong>Administrator Notes:</strong> {{ applicant.appeal_decision_notes }}
+            {% endif %}
+          </p>
+        </div>
+        <a href="{{ url_for('onboard.test') }}" class="btn btn-success fw-bold px-4">
+          <i class="bi bi-arrow-repeat me-1"></i>Start Re-Test Assessment &rarr;
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    {# Disqualification & Appeal Box #}
+    {% if applicant.is_disqualified or (applicant.test_attempts_count >= 3 and not applicant.test_passed and applicant.appeal_status != 'granted') %}
+    <div class="card border-danger border-2 shadow-sm mb-4">
+      <div class="card-header bg-danger text-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-exclamation-octagon-fill me-2"></i>Application Status: Disqualified</h2>
+        <span class="badge bg-white text-danger fw-bold">3 of 3 Attempts Exhausted</span>
+      </div>
+      <div class="card-body p-4">
+        <div class="alert alert-danger-subtle text-danger-emphasis border-0 mb-4">
+          <h3 class="h6 fw-bold mb-1">Maximum Qualification Attempts Reached</h3>
+          <p class="small mb-0">
+            You have completed all 3 permitted attempts for the {{ track_meta.short_title }} qualification assessment without reaching the 70% passing threshold. Your application is currently marked as disqualified.
+          </p>
+        </div>
+
+        {# Appeal Status or Form #}
+        {% if applicant.appeal_status == 'pending' %}
+          <div class="p-3 bg-warning-subtle text-dark border border-warning rounded-3">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <i class="bi bi-hourglass-split text-warning fs-4"></i>
+              <h3 class="h6 fw-bold mb-0">Appeal Under Administrative Review</h3>
+            </div>
+            <p class="small mb-2">
+              Your appeal submitted on <strong>{{ applicant.appeal_submitted_at.strftime('%Y-%m-%d %H:%M') if applicant.appeal_submitted_at else 'recently' }} UTC</strong> is currently being reviewed by Brydl administrators.
+            </p>
+            <div class="p-2 bg-white rounded border small">
+              <strong>Your Appeal Statement:</strong><br>
+              <span style="white-space: pre-wrap;">{{ applicant.appeal_notes }}</span>
+            </div>
+          </div>
+        {% elif applicant.appeal_status == 'rejected' %}
+          <div class="p-3 bg-danger-subtle text-danger-emphasis border border-danger rounded-3">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <i class="bi bi-x-circle-fill text-danger fs-4"></i>
+              <h3 class="h6 fw-bold mb-0">Appeal Reviewed &bull; Disqualification Upheld</h3>
+            </div>
+            <p class="small mb-0">
+              An administrator reviewed your appeal and decided to uphold the disqualification decision.
+              {% if applicant.appeal_decision_notes %}
+                <br><strong>Reviewer Feedback:</strong> {{ applicant.appeal_decision_notes }}
+              {% endif %}
+            </p>
+          </div>
+        {% else %}
+          <div class="border rounded-3 p-3 bg-light">
+            <h3 class="h6 fw-bold mb-2">Submit an Appeal for Special Review</h3>
+            <p class="small text-muted mb-3">
+              If you experienced technical issues, or wish to present additional linguistic qualifications, you may submit a formal appeal to our administrative review board.
+            </p>
+            <form method="post" action="{{ url_for('onboard.submit_appeal') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="mb-3">
+                <label for="appeal_notes" class="form-label small fw-semibold">Appeal Justification / Explanation <span class="text-danger">*</span></label>
+                <textarea class="form-control form-control-sm" id="appeal_notes" name="appeal_notes" rows="4" required
+                          placeholder="Explain why your application should be reconsidered or describe any extenuating circumstances..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm fw-bold px-4">
+                <i class="bi bi-send-fill me-1"></i>Submit Appeal to Administrators
+              </button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
     {# Current Action Callout #}
+    {% if not applicant.is_disqualified %}
     <div class="card brydl-card">
       <div class="card-body p-4 text-center">
-        {% if applicant.stage == 'active' %}
+        {% if applicant.stage == 'active' or applicant.verification_status == 'verified' %}
           <div class="py-4">
             <i class="bi bi-award fs-1 text-success mb-2 d-block"></i>
-            <h2 class="h5 fw-bold text-success mb-2">You are an Active Brydl AI Annotator</h2>
-            <p class="text-muted mb-4">You have graduated through all 9 onboarding &amp; calibration gates in the <strong>{{ track_meta.title }}</strong> track. Your production task board is unlocked.</p>
+            <h2 class="h5 fw-bold text-success mb-2">You are an Active Officially Verified Brydl Annotator</h2>
+            <p class="text-muted mb-4">You have graduated through all 10 onboarding &amp; calibration gates in the <strong>{{ track_meta.title }}</strong> track. Your production task board is unlocked.</p>
             <a href="{{ url_for('annotator.dashboard') }}" class="btn btn-success btn-lg px-4 fw-bold">
               <i class="bi bi-grid-fill me-1"></i>Open Production Annotator Dashboard &rarr;
             </a>
@@ -159,19 +330,37 @@
         {% elif applicant.stage == 'trial' %}
           <div class="py-4">
             <i class="bi bi-hourglass-split fs-1 text-info mb-2 d-block"></i>
-            <h2 class="h5 fw-bold mb-2">Stage 8: Calibration Trial Batch In Progress</h2>
-            <p class="text-muted mb-4">Complete your 10 calibration tasks tailored to {{ track_meta.short_title }} to achieve full activation.</p>
+            <h2 class="h5 fw-bold mb-2">Stage 9: Supervised Calibration Trial Batch In Progress</h2>
+            <p class="text-muted mb-4">Complete your 10 calibration tasks tailored to {{ track_meta.short_title }} to achieve full workforce verification.</p>
             <a href="{{ url_for('onboard.trial') }}" class="btn btn-info btn-lg px-4 text-white fw-bold">
               <i class="bi bi-play-circle-fill me-1"></i>Continue Trial Tasks ({{ applicant.trial_tasks_completed }}/10) &rarr;
             </a>
           </div>
-        {% elif applicant.admin_decision == 'approved' %}
+        {% elif applicant.stage == 'agreement' or applicant.admin_decision == 'approved' %}
           <div class="py-4">
             <i class="bi bi-shield-check fs-1 text-success mb-2 d-block"></i>
             <h2 class="h5 fw-bold text-success mb-2">Application Approved &bull; Ready for Agreement</h2>
-            <p class="text-muted mb-4">Your qualification assessment passed for the {{ track_meta.short_title }} track. Please e-sign the Contractor Agreement and NDA to enter the Stage 8 Calibration Trial Batch.</p>
+            <p class="text-muted mb-4">Your qualification assessment passed for the {{ track_meta.short_title }} track. Please e-sign the Contractor Agreement and NDA to enter Stage 9 (Supervised Calibration Tasks).</p>
             <a href="{{ url_for('onboard.agreement') }}" class="btn btn-primary btn-lg px-4 fw-bold">
-              <i class="bi bi-pen-fill me-1"></i>Proceed to Stage 7 (E-Sign Agreement) &rarr;
+              <i class="bi bi-pen-fill me-1"></i>Proceed to Stage 8 (E-Sign Agreement) &rarr;
+            </a>
+          </div>
+        {% elif not applicant.test_passed and applicant.test_attempts_count < 3 and applicant.guidelines_passed %}
+          <div class="py-4">
+            <i class="bi bi-pencil-square fs-1 text-primary mb-2 d-block"></i>
+            <h2 class="h5 fw-bold mb-2">Stage 4: Qualification Assessment Pending</h2>
+            <p class="text-muted mb-3">You have <strong>{{ attempts_left }}</strong> attempt(s) remaining for the {{ track_meta.short_title }} assessment.</p>
+            <a href="{{ url_for('onboard.test') }}" class="btn btn-primary btn-lg px-4 fw-bold">
+              <i class="bi bi-play-circle-fill me-1"></i>{% if applicant.test_attempts_count > 0 %}Retake Qualification Assessment (Attempt {{ applicant.test_attempts_count + 1 }} of 3){% else %}Start Qualification Assessment{% endif %} &rarr;
+            </a>
+          </div>
+        {% elif not applicant.guidelines_passed %}
+          <div class="py-4">
+            <i class="bi bi-book-half fs-1 text-primary mb-2 d-block"></i>
+            <h2 class="h5 fw-bold mb-2">Stage 3: Review Contributor Guidelines</h2>
+            <p class="text-muted mb-3">Please read the operational guidelines and complete the 100% integrity quiz before taking your assessment.</p>
+            <a href="{{ url_for('onboard.guidelines') }}" class="btn btn-primary btn-lg px-4 fw-bold">
+              <i class="bi bi-book me-1"></i>Review Guidelines &amp; Take Quiz &rarr;
             </a>
           </div>
         {% elif applicant.admin_decision == 'waitlisted' %}
@@ -184,17 +373,18 @@
           <div class="py-4">
             <i class="bi bi-x-circle fs-1 text-danger mb-2 d-block"></i>
             <h2 class="h5 fw-bold text-danger mb-2">Application Declined</h2>
-            <p class="text-muted mb-0">Your test score ({{ applicant.test_score_composite }}%) did not meet our current threshold for the {{ track_meta.short_title }} track. You may reapply after a 30-day cool-down period.</p>
+            <p class="text-muted mb-0">Your application did not meet our current threshold for the {{ track_meta.short_title }} track.</p>
           </div>
         {% else %}
           <div class="py-4">
             <i class="bi bi-hourglass-top fs-1 text-primary mb-2 d-block"></i>
-            <h2 class="h5 fw-bold mb-2">Stage 4 &amp; 5: Assessment Under Review</h2>
+            <h2 class="h5 fw-bold mb-2">Stage 5 &amp; 6: Assessment Under Review</h2>
             <p class="text-muted mb-0">Your qualification test (Score: {{ applicant.test_score_composite }}%) has been submitted and is currently being matched against {{ track_meta.short_title }} pod capacity.</p>
           </div>
         {% endif %}
       </div>
     </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

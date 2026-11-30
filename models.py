@@ -29,6 +29,7 @@ Design notes:
   routes.usd_to_ngn); the database stores USD exclusively.
 """
 
+import json
 import logging
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
@@ -1771,6 +1772,29 @@ class Applicant(db.Model):
         db.String(30), nullable=False, default="provisional", server_default="provisional"
     )
 
+    # 3-Attempt Assessment Policy & Disqualification Tracking
+    test_attempts_count = db.Column(
+        db.Integer, nullable=False, default=0, server_default="0"
+    )
+    test_attempts_json = db.Column(db.Text, nullable=True)
+    is_disqualified = db.Column(
+        db.Boolean, nullable=False, default=False, server_default="0"
+    )
+    disqualified_at = db.Column(db.DateTime, nullable=True)
+    disqualification_reason = db.Column(db.Text, nullable=True)
+
+    # Contributor Appeal / Review Request Mechanism
+    appeal_status = db.Column(
+        db.String(20), nullable=False, default="none", server_default="none"
+    )
+    appeal_notes = db.Column(db.Text, nullable=True)
+    appeal_submitted_at = db.Column(db.DateTime, nullable=True)
+    appeal_reviewed_by = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=True
+    )
+    appeal_reviewed_at = db.Column(db.DateTime, nullable=True)
+    appeal_decision_notes = db.Column(db.Text, nullable=True)
+
     # Metadata
     created_at = db.Column(
         db.DateTime, nullable=False, default=utc_now
@@ -1783,6 +1807,7 @@ class Applicant(db.Model):
         "User", foreign_keys=[user_id], backref=db.backref("applicant_profile", uselist=False)
     )
     decision_maker = db.relationship("User", foreign_keys=[admin_decision_by])
+    appeal_reviewer = db.relationship("User", foreign_keys=[appeal_reviewed_by])
 
     __table_args__ = (
         db.CheckConstraint(
@@ -1804,7 +1829,47 @@ class Applicant(db.Model):
         db.Index("ix_applicants_stage_language", "stage", "primary_language"),
         db.Index("ix_applicants_track_stage", "specialization_track", "stage"),
         db.Index("ix_applicants_verification_status", "verification_status"),
+        db.Index("ix_applicants_disqualified", "is_disqualified"),
+        db.Index("ix_applicants_appeal_status", "appeal_status"),
     )
+
+    def get_attempts_history(self) -> list[dict]:
+        """Return list of recorded test attempt dicts."""
+        if not self.test_attempts_json:
+            return []
+        try:
+            return json.loads(self.test_attempts_json)
+        except Exception:
+            return []
+
+    def record_attempt(
+        self,
+        score_auto: int,
+        score_reviewer: int | None,
+        score_composite: int,
+        passed: bool,
+        track: str,
+        language: str,
+        answers: dict | None = None,
+    ) -> int:
+        """Record a test attempt and update attempt counters."""
+        history = self.get_attempts_history()
+        attempt_num = len(history) + 1
+        record = {
+            "attempt": attempt_num,
+            "timestamp": utc_now().isoformat(),
+            "score_auto": score_auto,
+            "score_reviewer": score_reviewer,
+            "score_composite": score_composite,
+            "passed": passed,
+            "track": track,
+            "language": language,
+            "answers": answers or {},
+        }
+        history.append(record)
+        self.test_attempts_json = json.dumps(history)
+        self.test_attempts_count = len(history)
+        return attempt_num
 
     def __repr__(self) -> str:
         return f"<Applicant id={self.id} user={self.user_id} stage={self.stage!r}>"

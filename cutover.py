@@ -165,6 +165,19 @@ def execute_annotator_cutover(
     if not old_user:
         raise ValueError(f"Applicant #{applicant_id} has no linked user account.")
 
+    # Critical Security & Integrity Guard:
+    # Cutover must only ever operate on provisional annotator accounts, never on
+    # administrator, project_manager, QA, auditor, or HR staff accounts.
+    if old_user.role != "annotator":
+        raise ValueError(
+            f"Account #{old_user.id} ({old_user.email}) has role '{old_user.role}'. "
+            "Workforce verification and cutover can only be executed on annotator accounts."
+        )
+    if old_user.id == admin_user.id:
+        raise ValueError("An administrator cannot execute workforce cutover on their own account.")
+    if getattr(old_user, "is_verified", False):
+        raise ValueError(f"User #{old_user.id} ({old_user.email}) is already an officially verified annotator.")
+
     # 1. Generate 48-hour secure activation token
     token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()

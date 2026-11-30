@@ -245,10 +245,29 @@
             </div>
           </div>
 
+          {# Section 5: Data Privacy & Terms Consent #}
+          <div class="mb-4 p-3 bg-body-tertiary border rounded-3">
+            <div class="form-check m-0">
+              <input class="form-check-input" type="checkbox" id="privacy_consent" name="privacy_consent" checked required>
+              <label class="form-check-label small text-muted" for="privacy_consent">
+                I agree to the processing of my application data in accordance with the 
+                <a href="{{ url_for('public.privacy') }}" target="_blank" class="text-primary fw-semibold">Contributor Privacy Notice (NDPR)</a>, 
+                <a href="{{ url_for('public.terms') }}" target="_blank" class="text-primary fw-semibold">Contributor Terms</a>, and 
+                <a href="{{ url_for('public.policies') }}" target="_blank" class="text-primary fw-semibold">Contributor Policies</a>.
+                I understand that qualification assessments are limited to a maximum of 3 attempts.
+              </label>
+            </div>
+          </div>
+
           <div class="d-grid mt-4">
             <button type="submit" class="btn btn-primary btn-lg fw-bold py-3 shadow-sm">
               Submit Application &amp; Continue to Stage 2 &rarr;
             </button>
+          </div>
+          <div class="text-center mt-3">
+            <a href="{{ url_for('public.contributors') }}" class="small text-muted text-decoration-none">
+              &larr; Return to Contributor Program Overview
+            </a>
           </div>
         </form>
       </div>

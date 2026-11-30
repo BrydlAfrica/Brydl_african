@@ -7197,8 +7197,8 @@ def send_broadcast():
 def applicants():
     """Recruitment & Workforce Onboarding Talent Hub (Phase 15).
 
-    Allows admins and PMs to view applicants across all 9 lifecycle stages,
-    filter by language and dialect, inspect candidate test scores, and take
+    Allows admins and PMs to view applicants across all 10 lifecycle stages,
+    filter by language, dialect, attempts, and appeals, inspect candidate test scores, and take
     qualification decisions.
     """
     from models import Applicant
@@ -7208,6 +7208,7 @@ def applicants():
     lang_filter = request.args.get("language", "").strip().lower()
     stage_filter = request.args.get("stage", "").strip().lower()
     decision_filter = request.args.get("decision", "").strip().lower()
+    status_filter = request.args.get("status", "").strip().lower()
     q = request.args.get("q", "").strip()
 
     query = db.session.query(Applicant).join(User, Applicant.user_id == User.id)
@@ -7220,6 +7221,10 @@ def applicants():
         query = query.filter(Applicant.stage == stage_filter)
     if decision_filter:
         query = query.filter(Applicant.admin_decision == decision_filter)
+    if status_filter == "disqualified":
+        query = query.filter(Applicant.is_disqualified == True)
+    elif status_filter == "appeals":
+        query = query.filter(Applicant.appeal_status == "pending")
     if q:
         query = query.filter(
             (User.name.ilike(f"%{q}%")) | (User.email.ilike(f"%{q}%")) | (Applicant.dialect.ilike(f"%{q}%"))
@@ -7233,6 +7238,8 @@ def applicants():
     pending_count = db.session.query(Applicant).filter_by(admin_decision="pending").count()
     approved_count = db.session.query(Applicant).filter_by(admin_decision="approved").count()
     waitlisted_count = db.session.query(Applicant).filter_by(admin_decision="waitlisted").count()
+    disqualified_count = db.session.query(Applicant).filter_by(is_disqualified=True).count()
+    appeals_count = db.session.query(Applicant).filter_by(appeal_status="pending").count()
     active_count = db.session.query(Applicant).filter_by(stage="active").count()
 
     metrics = {
@@ -7241,6 +7248,8 @@ def applicants():
         "pending": pending_count,
         "approved": approved_count,
         "waitlisted": waitlisted_count,
+        "disqualified": disqualified_count,
+        "appeals": appeals_count,
         "active": active_count,
     }
 
@@ -7252,6 +7261,7 @@ def applicants():
         lang_filter=lang_filter,
         stage_filter=stage_filter,
         decision_filter=decision_filter,
+        status_filter=status_filter,
         tracks=SPECIALIZATION_TRACKS_META,
         q=q,
     )
@@ -7260,9 +7270,9 @@ def applicants():
 @admin_bp.route("/applicants/<int:applicant_id>", methods=["GET"])
 @admin_required
 def applicant_detail(applicant_id: int):
-    """View an applicant's complete profile, test answers, trial submissions, and verification dossier."""
+    """View an applicant's complete profile, test answers, attempt history, trial submissions, and verification dossier."""
     from cutover import compute_provisional_performance
-    from models import Applicant, ApplicantTrialSubmission
+    from models import Applicant, ApplicantTrialSubmission, AuditLog
     from onboarding_bank import SPECIALIZATION_TRACKS_META
 
     applicant = db.session.get(Applicant, applicant_id)
@@ -7280,6 +7290,8 @@ def applicant_detail(applicant_id: int):
         except Exception:
             test_answers = {}
 
+    attempts_history = applicant.get_attempts_history()
+
     trial_subs = (
         db.session.query(ApplicantTrialSubmission)
         .filter_by(applicant_id=applicant.id)
@@ -7290,14 +7302,24 @@ def applicant_detail(applicant_id: int):
     perf = compute_provisional_performance(applicant.id)
     screening = applicant.hr_screening
 
+    audit_events = (
+        db.session.query(AuditLog)
+        .filter(AuditLog.entity_type == "applicant", AuditLog.entity_id == applicant.id)
+        .order_by(AuditLog.created_at.desc())
+        .limit(50)
+        .all()
+    )
+
     return render_template(
         "admin/applicant_detail.html",
         applicant=applicant,
         track_meta=track_meta,
         test_answers=test_answers,
+        attempts_history=attempts_history,
         trial_subs=trial_subs,
         perf=perf,
         screening=screening,
+        audit_events=audit_events,
     )
 
 
@@ -7318,6 +7340,14 @@ def applicant_verify_cutover(applicant_id: int):
         flash("Security check failed. Please try again.", "warning")
         return redirect(url_for("admin.applicant_detail", applicant_id=applicant.id))
 
+    if not applicant.user or applicant.user.role != "annotator":
+        flash("Cutover can only be executed on annotator accounts.", "danger")
+        return redirect(url_for("admin.applicant_detail", applicant_id=applicant.id))
+
+    if applicant.user.id == current_user.id:
+        flash("Administrators cannot execute cutover on their own account.", "danger")
+        return redirect(url_for("admin.applicant_detail", applicant_id=applicant.id))
+
     try:
         new_user, token = execute_annotator_cutover(applicant.id, current_user)
         dispatch_verification_email(new_user, token, applicant)
@@ -7335,7 +7365,7 @@ def applicant_verify_cutover(applicant_id: int):
 @admin_bp.route("/applicants/<int:applicant_id>/decision", methods=["POST"])
 @admin_required
 def applicant_decision(applicant_id: int):
-    """Record an admin/PM decision: approve, waitlist, or decline."""
+    """Record an admin decision: approve, waitlist, decline, grant re-test, or grant exemption."""
     from models import Applicant
 
     applicant = db.session.get(Applicant, applicant_id)
@@ -7351,33 +7381,162 @@ def applicant_decision(applicant_id: int):
     decision = request.form.get("decision", "").strip().lower()
     notes = request.form.get("notes", "").strip()
 
-    if decision not in ("approved", "waitlisted", "declined"):
+    valid_decisions = ("approved", "waitlisted", "declined", "grant_retest", "grant_exemption")
+    if decision not in valid_decisions:
         flash("Invalid decision choice.", "danger")
         return redirect(url_for("admin.applicant_detail", applicant_id=applicant.id))
 
-    applicant.admin_decision = decision
     applicant.admin_decision_by = current_user.id
     applicant.admin_decision_at = utc_now()
     applicant.admin_notes = notes
 
     if decision == "approved":
+        applicant.admin_decision = "approved"
         applicant.stage = "agreement"
         flash(f"Applicant {applicant.user.name} approved! Advanced to Stage 7 (Contractor Agreement).", "success")
+        log_event(
+            "applicant.decision",
+            actor=current_user,
+            entity_type="applicant",
+            entity_id=applicant.id,
+            detail={"decision": "approved", "notes": notes},
+        )
     elif decision == "waitlisted":
+        applicant.admin_decision = "waitlisted"
         applicant.stage = "waitlisted"
         flash(f"Applicant {applicant.user.name} moved to the Waitlist talent pool.", "info")
+        log_event(
+            "applicant.decision",
+            actor=current_user,
+            entity_type="applicant",
+            entity_id=applicant.id,
+            detail={"decision": "waitlisted", "notes": notes},
+        )
     elif decision == "declined":
+        applicant.admin_decision = "declined"
         applicant.stage = "declined"
         flash(f"Applicant {applicant.user.name} declined.", "warning")
+        log_event(
+            "applicant.decision",
+            actor=current_user,
+            entity_type="applicant",
+            entity_id=applicant.id,
+            detail={"decision": "declined", "notes": notes},
+        )
+    elif decision == "grant_retest":
+        applicant.is_disqualified = False
+        applicant.stage = "test"
+        applicant.test_passed = False
+        applicant.test_attempts_count = max(0, applicant.test_attempts_count - 1)
+        applicant.admin_decision = "pending"
+        if applicant.appeal_status == "pending":
+            applicant.appeal_status = "granted"
+            applicant.appeal_reviewed_by = current_user.id
+            applicant.appeal_reviewed_at = utc_now()
+            applicant.appeal_decision_notes = notes
+        flash(f"Re-test granted for {applicant.user.name}. Assessment stage reset.", "success")
+        log_event(
+            "applicant.retest_granted",
+            actor=current_user,
+            entity_type="applicant",
+            entity_id=applicant.id,
+            detail={"notes": notes, "attempts_reset_to": applicant.test_attempts_count},
+        )
+    elif decision == "grant_exemption":
+        applicant.is_disqualified = False
+        applicant.test_passed = True
+        applicant.stage = "agreement"
+        applicant.admin_decision = "approved"
+        if applicant.appeal_status == "pending":
+            applicant.appeal_status = "granted"
+            applicant.appeal_reviewed_by = current_user.id
+            applicant.appeal_reviewed_at = utc_now()
+            applicant.appeal_decision_notes = notes
+        flash(f"Assessment exemption granted for {applicant.user.name}. Advanced to Stage 7 (Contractor Agreement).", "success")
+        log_event(
+            "applicant.exemption_granted",
+            actor=current_user,
+            entity_type="applicant",
+            entity_id=applicant.id,
+            detail={"notes": notes},
+        )
 
     db.session.commit()
-    log_event(
-        "applicant.decision",
-        actor=current_user,
-        entity_type="applicant",
-        entity_id=applicant.id,
-        detail={"decision": decision, "notes": notes},
-    )
+    return redirect(url_for("admin.applicant_detail", applicant_id=applicant.id))
+
+
+@admin_bp.route("/applicants/<int:applicant_id>/appeal-decision", methods=["POST"])
+@admin_required
+def applicant_appeal_decision(applicant_id: int):
+    """Review and record a decision on a disqualified applicant's appeal."""
+    from models import Applicant
+
+    applicant = db.session.get(Applicant, applicant_id)
+    if applicant is None:
+        abort(404)
+
+    try:
+        validate_csrf(request.form.get("csrf_token", ""))
+    except ValidationError:
+        flash("Security check failed. Please try again.", "warning")
+        return redirect(url_for("admin.applicant_detail", applicant_id=applicant.id))
+
+    action = request.form.get("action", "").strip().lower()
+    notes = request.form.get("notes", "").strip()
+
+    if action not in ("grant_retest", "grant_exemption", "reject_appeal"):
+        flash("Invalid appeal action choice.", "danger")
+        return redirect(url_for("admin.applicant_detail", applicant_id=applicant.id))
+
+    applicant.appeal_reviewed_by = current_user.id
+    applicant.appeal_reviewed_at = utc_now()
+    applicant.appeal_decision_notes = notes
+
+    if action == "grant_retest":
+        applicant.appeal_status = "granted"
+        applicant.is_disqualified = False
+        applicant.stage = "test"
+        applicant.test_passed = False
+        applicant.test_attempts_count = max(0, applicant.test_attempts_count - 1)
+        applicant.admin_decision = "pending"
+        flash(f"Appeal approved for {applicant.user.name}. Re-test granted.", "success")
+        log_event(
+            "applicant.appeal_reviewed",
+            actor=current_user,
+            entity_type="applicant",
+            entity_id=applicant.id,
+            detail={"verdict": "granted_retest", "notes": notes},
+        )
+    elif action == "grant_exemption":
+        applicant.appeal_status = "granted"
+        applicant.is_disqualified = False
+        applicant.test_passed = True
+        applicant.stage = "agreement"
+        applicant.admin_decision = "approved"
+        flash(f"Appeal approved for {applicant.user.name}. Assessment exemption granted.", "success")
+        log_event(
+            "applicant.appeal_reviewed",
+            actor=current_user,
+            entity_type="applicant",
+            entity_id=applicant.id,
+            detail={"verdict": "granted_exemption", "notes": notes},
+        )
+    elif action == "reject_appeal":
+        applicant.appeal_status = "rejected"
+        applicant.is_disqualified = True
+        applicant.stage = "declined"
+        applicant.admin_decision = "declined"
+        flash(f"Appeal rejected for {applicant.user.name}. Disqualification upheld.", "warning")
+        log_event(
+            "applicant.appeal_reviewed",
+            actor=current_user,
+            entity_type="applicant",
+            entity_id=applicant.id,
+            detail={"verdict": "rejected", "notes": notes},
+        )
+
+    db.session.commit()
+    return redirect(url_for("admin.applicant_detail", applicant_id=applicant.id))
     return redirect(url_for("admin.applicant_detail", applicant_id=applicant.id))
 
 
