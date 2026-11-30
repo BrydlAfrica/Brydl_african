@@ -147,7 +147,7 @@ r = app.test_client().get("/offline")
 body = r.get_data(as_text=True)
 expect(r.status_code == 200 and "You're offline right now" in body,
        "branded offline fallback is public")
-expect("brydl-footer" in body and "brydl-progress" in body,
+expect("navbar" in body and "brydl-progress" in body,
        "offline page keeps the shared chrome")
 
 # ---- draft wiring on the task page -----------------------------------------

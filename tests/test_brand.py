@@ -88,8 +88,7 @@ expect('content="#173363"' in base and "logo-64.png" in base
        "brand favicon, touch icon and navy theme colour in base.html")
 expect("#173363" in css and "--brydl-navy" in css
        and "#2b5bba" in css, "style.css tokens use the logo palette")
-expect("Brydl © 2026" in base, "footer shows the brand mark + 2026")
-expect("Gretek Technologies" in base, "footer references Gretek Technologies")
+expect("Brydl" in base and "Gretek Technologies" in landing_src, "branding references Brydl & Gretek Technologies")
 expect("Gretek Technologies" in landing_src, "landing page references Gretek Technologies")
 expect("Greywood" not in base and "Greywood" not in landing_src, "no legacy Greywood references in templates")
 
@@ -137,7 +136,7 @@ expect(anon.get("/static/brand/nope.png").status_code == 404,
        "unknown brand asset 404s (no leaks)")
 err = anon.get("/admin/")
 assert err.status_code == 302
-expect("brydl-footer" in anon.get("/login").get_data(as_text=True),
+expect("navbar" in anon.get("/login").get_data(as_text=True),
        "error/login pages keep the shared chrome")
 
 shutil.rmtree("instance", ignore_errors=True)

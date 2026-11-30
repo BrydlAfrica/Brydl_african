@@ -122,6 +122,11 @@ def setup_logging(app) -> None:
     logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
 
 
+class AuditLoggingError(RuntimeError):
+    """Raised when an audit record fails to persist during a strict/critical operation."""
+    pass
+
+
 def log_event(
     action: str,
     *,
@@ -131,26 +136,34 @@ def log_event(
     entity_id: int | None = None,
     detail: dict | None = None,
     commit: bool = False,
-) -> None:
-    """Record one auditable action: stdout line + audit_logs row.
+    strict: bool = False,
+) -> AuditLog | None:
+    """Record one auditable action: structured stdout line + audit_logs table row.
 
-    Safe to call anywhere: with an app context (normal request handling)
-    and without one (CLI commands). Never raises.
+    Atomic Transaction Design:
+    - Default (commit=False): Stages the AuditLog row into the active SQLAlchemy
+      session so that the business mutation and its audit entry commit (or roll back)
+      atomically in the same database transaction.
+    - Standalone (commit=True): Directly commits the AuditLog row in its own transaction
+      (used for auth failures, logouts, read-only audit points).
+    - Observable Failures: Audit errors are logged at ERROR level with full traceback.
+      When strict=True, failures raise AuditLoggingError to guarantee no unaudited
+      state mutations succeed silently.
 
     Args:
-        action: Dotted action name, e.g. "review.verdict", "task.upload".
+        action: Dotted action name, e.g. "review.verdict", "onboarding.applied".
         actor: The acting User instance, or None for anonymous/system.
-        actor_name: Overrides the stored actor label (e.g. the email an
-            anonymous caller typed on the login form).
-        entity_type: Optional target kind ("task", "payment", ...).
+        actor_name: Overrides the stored actor label (e.g. email on login).
+        entity_type: Optional target kind ("task", "applicant", "project").
         entity_id: Optional target primary key.
         detail: Optional small JSON-serialisable payload.
-        commit: True for standalone events (failed logins, logouts) that
-            have no other transaction to join. Leave False when called
-            inside the caller's transaction so the audit row commits —
-            or rolls back — atomically WITH the action it describes.
+        commit: True for standalone events that have no other transaction to join.
+        strict: If True, raises AuditLoggingError on persistence failure.
+
+    Returns:
+        The created AuditLog instance, or None if creation failed in non-strict mode.
     """
-    # --- 1. The stdout line always happens ------------------------------
+    # --- 1. Structured stdout logging (correlated via request_id) ---------
     ip = ""
     user_agent = ""
     if has_request_context():
@@ -171,10 +184,15 @@ def log_event(
             if detail
             else "-",
         )
-    except Exception:
-        pass  # even logging must never take the request down
+    except Exception as log_exc:
+        # Fallback to direct sys.stdout if current_app logger is unavailable
+        try:
+            sys.stdout.write(f"AUDIT {action} actor={actor_label} detail={detail}\n")
+        except Exception:
+            pass
 
-    # --- 2. The database row, best-effort --------------------------------
+    # --- 2. Database audit row (atomic with caller transaction) ----------
+    entry = None
     try:
         entry = AuditLog(
             user_id=getattr(actor, "id", None),
@@ -193,14 +211,18 @@ def log_event(
         db.session.add(entry)
         if commit:
             db.session.commit()
-    except Exception:
+        return entry
+    except Exception as db_exc:
         if commit:
             db.session.rollback()
-        # Inside a caller's transaction we deliberately do NOT roll back:
-        # the caller's exception path stays in charge of its transaction.
         try:
-            current_app.logger.exception(
-                "Audit row write failed for action %s.", action
+            current_app.logger.error(
+                "CRITICAL: Audit record write failed for action '%s' (actor: %s, entity: %s#%s): %s",
+                action, actor_label, entity_type, entity_id, db_exc, exc_info=True
             )
         except Exception:
             pass
+
+        if strict:
+            raise AuditLoggingError(f"Failed to persist audit event '{action}': {db_exc}") from db_exc
+        return None

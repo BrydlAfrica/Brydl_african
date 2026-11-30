@@ -294,9 +294,10 @@ def test():
         flash("Please complete and pass the guidelines quiz before starting the test.", "warning")
         return redirect(url_for("onboard.guidelines"))
 
-    if getattr(applicant, "is_disqualified", False) or (applicant.test_attempts_count >= 3 and not applicant.test_passed):
+    max_attempts = applicant.max_allowed_attempts
+    if getattr(applicant, "is_disqualified", False) or (applicant.test_attempts_count >= max_attempts and not applicant.test_passed):
         flash(
-            "Your application is currently disqualified as you have exhausted all 3 assessment attempts. "
+            f"Your application is currently disqualified as you have exhausted all {max_attempts} assessment attempts. "
             "You can review your attempt history or submit an appeal on your status dashboard.",
             "warning",
         )
@@ -318,8 +319,8 @@ def test():
             flash("Security check failed. Please try again.", "warning")
             return redirect(url_for("onboard.test"))
 
-        if getattr(applicant, "is_disqualified", False) or applicant.test_attempts_count >= 3:
-            flash("You cannot submit further tests. Maximum 3 attempts reached.", "warning")
+        if getattr(applicant, "is_disqualified", False) or applicant.test_attempts_count >= max_attempts:
+            flash(f"You cannot submit further tests. Maximum {max_attempts} attempts reached.", "warning")
             return redirect(url_for("onboard.status"))
 
         auto_correct = 0
@@ -395,12 +396,13 @@ def test():
             db.session.commit()
         else:
             applicant.test_passed = False
-            if applicant.test_attempts_count < 3:
-                remaining = 3 - applicant.test_attempts_count
+            max_allowed = applicant.max_allowed_attempts
+            if applicant.test_attempts_count < max_allowed:
+                remaining = max_allowed - applicant.test_attempts_count
                 applicant.stage = "test"
                 applicant.admin_decision = "pending"
                 flash(
-                    f"Assessment score: {composite_score}%. The passing threshold is 70%. Attempt {attempt_num} of 3 used ({remaining} attempt(s) remaining). Please review the track guidelines before retrying.",
+                    f"Assessment score: {composite_score}%. The passing threshold is 70%. Attempt {attempt_num} of {max_allowed} used ({remaining} attempt(s) remaining). Please review the track guidelines before retrying.",
                     "warning",
                 )
                 log_event(
@@ -413,17 +415,18 @@ def test():
                         "track": applicant.specialization_track,
                         "attempt": attempt_num,
                         "remaining": remaining,
+                        "max_allowed": max_allowed,
                     },
                 )
                 db.session.commit()
             else:
                 applicant.is_disqualified = True
                 applicant.disqualified_at = utc_now()
-                applicant.disqualification_reason = f"Failed 3 qualification assessment attempts (Final score: {composite_score}%)"
+                applicant.disqualification_reason = f"Failed all {max_allowed} qualification assessment attempts (Final score: {composite_score}%)"
                 applicant.stage = "declined"
                 applicant.admin_decision = "declined"
                 flash(
-                    f"Assessment score: {composite_score}%. You have exhausted the maximum of 3 qualification assessment attempts and your application has been marked as disqualified. You may review your attempt history and submit an appeal for administrator review.",
+                    f"Assessment score: {composite_score}%. You have exhausted all {max_allowed} qualification assessment attempts and your application has been marked as disqualified. You may review your attempt history and submit an appeal for administrator review.",
                     "danger",
                 )
                 log_event(
@@ -436,11 +439,10 @@ def test():
                         "track": applicant.specialization_track,
                         "attempt": attempt_num,
                         "reason": applicant.disqualification_reason,
+                        "max_allowed": max_allowed,
                     },
                 )
                 db.session.commit()
-
-        return redirect(url_for("onboard.status"))
 
         return redirect(url_for("onboard.status"))
 
@@ -448,7 +450,7 @@ def test():
         applicant.test_started_at = utc_now()
         db.session.commit()
 
-    attempts_left = max(0, 3 - applicant.test_attempts_count)
+    attempts_left = max(0, applicant.max_allowed_attempts - applicant.test_attempts_count)
 
     return render_template(
         "onboarding/test.html",
@@ -456,7 +458,7 @@ def test():
         track_meta=track_meta,
         test_bank=test_bank,
         attempts_left=attempts_left,
-        attempts_count=applicant.test_attempts_count,
+        max_attempts=applicant.max_allowed_attempts,
     )
 
 
@@ -469,7 +471,7 @@ def status():
         applicant.specialization_track, SPECIALIZATION_TRACKS_META["translation"]
     )
     attempts_history = applicant.get_attempts_history()
-    attempts_left = max(0, 3 - applicant.test_attempts_count)
+    attempts_left = max(0, applicant.max_allowed_attempts - applicant.test_attempts_count)
 
     return render_template(
         "onboarding/status.html",
@@ -478,6 +480,7 @@ def status():
         attempts_history=attempts_history,
         attempts_left=attempts_left,
         attempts_count=applicant.test_attempts_count,
+        max_attempts=applicant.max_allowed_attempts,
     )
 
 

@@ -12,7 +12,7 @@
             <div class="d-flex align-items-center gap-2 mb-2">
               <span class="badge bg-white text-primary fw-bold px-2 py-1">STAGE 4 OF 10</span>
               <span class="badge bg-white bg-opacity-25 text-white"><i class="bi {{ track_meta.icon }} me-1"></i>{{ track_meta.short_title }}</span>
-              <span class="badge bg-warning text-dark fw-bold">Attempt {{ attempts_count + 1 }} of 3</span>
+              <span class="badge bg-warning text-dark fw-bold">Attempt {{ (applicant.test_attempts_count|default(0)) + 1 }} of {{ max_attempts|default(3) }}</span>
             </div>
             <h1 class="h3 mb-1 fw-bold text-white">{{ test_bank.title }}</h1>
             <p class="text-white-50 small mb-0">Timed practical qualification assessment &bull; Minimum passing mark: 70% &bull; {{ attempts_left }} attempt(s) remaining</p>

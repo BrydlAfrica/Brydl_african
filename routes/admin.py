@@ -7497,15 +7497,21 @@ def applicant_appeal_decision(applicant_id: int):
         applicant.is_disqualified = False
         applicant.stage = "test"
         applicant.test_passed = False
-        applicant.test_attempts_count = max(0, applicant.test_attempts_count - 1)
+        applicant.extra_attempts_authorized = (applicant.extra_attempts_authorized or 0) + 1
         applicant.admin_decision = "pending"
-        flash(f"Appeal approved for {applicant.user.name}. Re-test granted.", "success")
+        next_attempt_num = (applicant.test_attempts_count or 0) + 1
+        flash(f"Appeal approved for {applicant.user.name}. Re-test authorized (Attempt #{next_attempt_num}).", "success")
         log_event(
             "applicant.appeal_reviewed",
             actor=current_user,
             entity_type="applicant",
             entity_id=applicant.id,
-            detail={"verdict": "granted_retest", "notes": notes},
+            detail={
+                "verdict": "granted_retest",
+                "notes": notes,
+                "extra_attempts_authorized": applicant.extra_attempts_authorized,
+                "max_allowed_attempts": applicant.max_allowed_attempts,
+            },
         )
     elif action == "grant_exemption":
         applicant.appeal_status = "granted"

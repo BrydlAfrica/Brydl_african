@@ -20,6 +20,9 @@ def upgrade() -> None:
             sa.Column("test_attempts_count", sa.Integer(), nullable=False, server_default="0")
         )
         batch_op.add_column(
+            sa.Column("extra_attempts_authorized", sa.Integer(), nullable=False, server_default="0")
+        )
+        batch_op.add_column(
             sa.Column("test_attempts_json", sa.Text(), nullable=True)
         )
         batch_op.add_column(
@@ -74,5 +77,6 @@ def downgrade() -> None:
         batch_op.drop_column("disqualification_reason")
         batch_op.drop_column("disqualified_at")
         batch_op.drop_column("is_disqualified")
+        batch_op.drop_column("extra_attempts_authorized")
         batch_op.drop_column("test_attempts_json")
         batch_op.drop_column("test_attempts_count")

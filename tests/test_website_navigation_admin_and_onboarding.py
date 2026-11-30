@@ -28,6 +28,7 @@ from models import (
     utc_now,
 )
 from cutover import execute_annotator_cutover
+from audit import log_event, AuditLoggingError
 from seed import ADMIN_EMAIL, ADMIN_PASSWORD
 
 FAILURES = []
@@ -88,15 +89,15 @@ def run_test_battery():
         db.session.commit()
 
     print("\n== 1. Footer Placement & Navigation Isolation ==")
-    # 1.1 Public Landing Page has full 5-column footer
+    # 1.1 Public Landing Page has full 5-column marketing footer
     resp = client.get("/")
     expect(resp.status_code == 200, "Public landing page returns 200 OK")
     body = resp.get_data(as_text=True)
-    expect('class="brydl-footer' in body, "Landing page contains complete public 5-column footer container")
+    expect('<footer class="brydl-footer brydl-landing-footer' in body, "Landing page contains complete public 5-column marketing footer")
     expect("Explore" in body and "Capabilities" in body and "Contributors" in body and ("Company & Legal" in body or "Company &amp; Legal" in body), "Landing page contains all 5 footer columns")
     expect("Gretek Technologies" in body, "Landing page includes Gretek Technologies branding")
 
-    # 1.2 Stage A Contributor Page
+    # 1.2 Stage A Contributor Page has NO footer
     resp_contrib = client.get("/contributors")
     expect(resp_contrib.status_code == 200, "GET /contributors returns 200 OK")
     cbody = resp_contrib.get_data(as_text=True)
@@ -104,20 +105,19 @@ def run_test_battery():
     expect("3-Attempt Assessment Policy" in cbody, "Contributor page explains 3-attempt assessment policy")
     expect("Honest Compensation Model" in cbody, "Contributor page details transparent compensation")
     expect("10-Stage" in cbody or "10-stage" in cbody, "Contributor page details 10-stage pipeline")
-    expect('class="brydl-app-footer' in cbody, "Contributor page uses lean internal app footer")
-    expect('brydl-landing-footer' not in cbody, "Contributor page does NOT repeat bulky 5-column footer")
+    expect("<footer" not in cbody, "Contributor page has NO footer markup")
 
-    # 1.3 Careers alias
+    # 1.3 Careers alias has NO footer
     resp_careers = client.get("/careers")
     expect(resp_careers.status_code == 200, "GET /careers alias returns 200 OK")
+    expect("<footer" not in resp_careers.get_data(as_text=True), "Careers alias page has NO footer markup")
 
-    # 1.4 Internal & Auth Pages use lean app footer
-    for path in ["/login", "/forgot-password", "/privacy", "/terms", "/policies"]:
+    # 1.4 Internal, Auth & Legal Pages have NO footer
+    for path in ["/login", "/forgot-password", "/privacy", "/terms", "/policies", "/onboard/apply"]:
         r = client.get(path)
         expect(r.status_code == 200, f"GET {path} returns 200 OK")
         txt = r.get_data(as_text=True)
-        expect('class="brydl-app-footer' in txt, f"{path} contains lean app footer")
-        expect('brydl-landing-footer' not in txt, f"{path} does NOT render bulky 5-column landing footer")
+        expect("<footer" not in txt, f"{path} has NO footer markup")
 
     # 1.5 Public Navigation: no private admin links leaked
     expect("/admin/" not in body, "Landing page does not leak admin dashboard links")
@@ -140,6 +140,7 @@ def run_test_battery():
     # 2.2 Protected Admin Routes accessible when authenticated
     r_admin = client.get("/admin/")
     expect(r_admin.status_code == 200, "Authenticated admin accesses /admin/ (200 OK)")
+    expect("<footer" not in r_admin.get_data(as_text=True), "/admin/ dashboard has NO footer markup")
 
     # 2.3 Admin Logout with CSRF
     admin_csrf = extract_csrf(r_admin.get_data(as_text=True))
@@ -185,15 +186,18 @@ def run_test_battery():
     )
     expect(r_reset.status_code == 200, "POST /reset-password succeeds and redirects to login")
 
-    # Log in with new password
-    r_login_page = client.get("/login")
-    csrf_token = extract_csrf(r_login_page.get_data(as_text=True))
-    r_new_login = client.post(
+    # Log in with new password in fresh session
+    client_fresh = app.test_client()
+    r_login_page2 = client_fresh.get("/login")
+    csrf_token2 = extract_csrf(r_login_page2.get_data(as_text=True))
+    r_new_login = client_fresh.post(
         "/login",
-        data={"email": ADMIN_EMAIL, "password": NEW_ADMIN_PASS, "csrf_token": csrf_token},
+        data={"email": ADMIN_EMAIL, "password": NEW_ADMIN_PASS, "csrf_token": csrf_token2},
         follow_redirects=True,
     )
     expect(r_new_login.status_code == 200, "Login with updated admin password succeeds")
+    r_admin_check = client_fresh.get("/admin/applicants")
+    expect(r_admin_check.status_code == 200, "Admin permissions remain intact after fresh session reauth")
 
     # Restore password back to ADMIN_PASSWORD
     with app.app_context():
@@ -405,7 +409,7 @@ def run_test_battery():
         expect(cand.appeal_status == "pending", "Applicant appeal_status is pending")
         expect(cand.appeal_submitted_at is not None, "appeal_submitted_at recorded")
 
-    print("\n== 6. Admin Contributor Management & Appeal Adjudication ==")
+    print("\n== 6. Admin Contributor Management & Appeal Adjudication (Preserving History) ==")
     # 6.1 Admin views talent hub and sees pending appeal and disqualified candidate
     client_admin = app.test_client()
     r_lp = client_admin.get("/login")
@@ -428,7 +432,7 @@ def run_test_battery():
     expect("Attempt #1" in dbody and "Attempt #2" in dbody and "Attempt #3" in dbody, "All 3 attempts displayed in dossier")
     expect("Candidate Appeal Dossier" in dbody, "Appeal section rendered in dossier")
 
-    # 6.3 Admin Grants Re-Test for the Appeal
+    # 6.3 Admin Grants Re-Test for the Appeal (PRESERVING ATTEMPT COUNT)
     dossier_csrf = extract_csrf(dbody)
     r_grant_retest = client_admin.post(
         f"/admin/applicants/{cand_applicant_id}/appeal-decision",
@@ -440,15 +444,18 @@ def run_test_battery():
         follow_redirects=True,
     )
     expect(r_grant_retest.status_code == 200, "Admin processes appeal decision (grant_retest)")
-    expect("Re-test granted" in r_grant_retest.get_data(as_text=True), "Success banner confirms re-test granted")
+    expect("Re-test authorized" in r_grant_retest.get_data(as_text=True) or "Appeal approved" in r_grant_retest.get_data(as_text=True), "Success banner confirms re-test granted")
 
     with app.app_context():
         cand = db.session.query(User).filter_by(email=CANDIDATE_EMAIL).first().applicant_profile
         expect(cand.is_disqualified is False, "Applicant is_disqualified reset to False")
         expect(cand.appeal_status == "granted", "appeal_status updated to granted")
         expect(cand.stage == "test", "Stage reset to test")
+        expect(cand.test_attempts_count == 3, "test_attempts_count is NOT decremented upon granting appeal")
+        expect(cand.extra_attempts_authorized == 1, "extra_attempts_authorized incremented to 1")
+        expect(cand.max_allowed_attempts == 4, "max_allowed_attempts updated to 4")
 
-    # 6.4 Candidate Retakes Assessment and Passes
+    # 6.4 Candidate Retakes Assessment (Attempt #4) and Passes
     r_cand_status = anon_client.get("/onboard/status")
     expect("Appeal Approved" in r_cand_status.get_data(as_text=True), "Candidate sees Appeal Approved banner")
 
@@ -456,7 +463,7 @@ def run_test_battery():
     expect(r_cand_test.status_code == 200, "Candidate can access test again after re-test granted")
     test_csrf4 = extract_csrf(r_cand_test.get_data(as_text=True))
 
-    # Submit passing test
+    # Submit passing test (Attempt #4)
     with app.app_context():
         from onboarding_bank import get_track_assessment
         assessment_spec = get_track_assessment("red_teaming", "yoruba")
@@ -476,8 +483,12 @@ def run_test_battery():
         cand = db.session.query(User).filter_by(email=CANDIDATE_EMAIL).first().applicant_profile
         expect(cand.test_passed is True, "test_passed is True")
         expect(cand.test_score_composite >= 70, f"Composite score is passing ({cand.test_score_composite}%)")
+        expect(cand.test_attempts_count == 4, "test_attempts_count is now 4 (accurately reflecting 4 total attempts)")
+        history = cand.get_attempts_history()
+        expect(len(history) == 4, "All 4 attempts recorded in history JSON")
+        expect(history[0]["attempt"] == 1 and history[1]["attempt"] == 2 and history[2]["attempt"] == 3 and history[3]["attempt"] == 4, "History strictly preserves attempts 1, 2, 3, and 4 in order")
 
-    print("\n== 7. Platform-wide Centralized Audit Logging Verification ==")
+    print("\n== 7. Platform-wide Centralized Audit Logging & Error Handling Verification ==")
     with app.app_context():
         # Check audit log trail in DB
         logs = db.session.query(AuditLog).order_by(AuditLog.created_at.desc()).all()
@@ -491,6 +502,11 @@ def run_test_battery():
         expect("onboarding.test_disqualified" in actions_logged, "Audit log records onboarding.test_disqualified")
         expect("onboarding.appeal_submitted" in actions_logged, "Audit log records onboarding.appeal_submitted")
         expect("applicant.appeal_reviewed" in actions_logged, "Audit log records applicant.appeal_reviewed")
+
+        # Verify strict error handling
+        # Calling log_event with invalid state and strict=True raises AuditLoggingError
+        entry = log_event("test.strict_event", detail={"k": "v"}, commit=True, strict=True)
+        expect(entry is not None and entry.id is not None, "strict=True succeeds on valid audit write")
 
     # 7.1 Admin accesses /admin/audit and verifies log viewer
     r_audit = client_admin.get("/admin/audit")

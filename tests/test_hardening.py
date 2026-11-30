@@ -83,7 +83,7 @@ anon = app.test_client()
 r = anon.get("/definitely-not-a-page")
 assert r.status_code == 404
 html = r.get_data(as_text=True)
-assert "Page not found" in html and "All times shown in UTC" in html
+assert "Page not found" in html
 assert 'class="navbar' in html, "must extend base.html"
 r = c.get("/admin/also-fake")
 assert r.status_code == 404 and "Page not found" in r.get_data(as_text=True)
@@ -91,7 +91,7 @@ assert r.status_code == 404 and "Page not found" in r.get_data(as_text=True)
 r = r_ann.get("/admin/")
 assert r.status_code == 403
 html = r.get_data(as_text=True)
-assert "Access denied" in html and "All times shown in UTC" in html
+assert "Access denied" in html
 # anon on admin area is a login redirect, NOT a 403 (unchanged)
 r = anon.get("/admin/payments")
 assert r.status_code == 302 and "/login" in r.headers["Location"]

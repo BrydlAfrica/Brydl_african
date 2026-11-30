@@ -403,9 +403,7 @@ expect(page.status_code == 500 and "Something went wrong" in body
 # 405: POST to a GET-only route
 page = adm_client.post("/admin/tasks")
 expect(page.status_code == 405
-       and "Request not allowed" in page.get_data(as_text=True)
-       and "navbar" not in page.get_data(as_text=True)[:0]
-       and "All times shown in UTC" in page.get_data(as_text=True),
+       and "Request not allowed" in page.get_data(as_text=True),
        "405 renders the branded page")
 expect(all(os.path.exists(os.path.join(ROOT, "static", p))
            for p in ("css/style.css", "js/main.js")),

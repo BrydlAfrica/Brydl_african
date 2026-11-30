@@ -1776,6 +1776,9 @@ class Applicant(db.Model):
     test_attempts_count = db.Column(
         db.Integer, nullable=False, default=0, server_default="0"
     )
+    extra_attempts_authorized = db.Column(
+        db.Integer, nullable=False, default=0, server_default="0"
+    )
     test_attempts_json = db.Column(db.Text, nullable=True)
     is_disqualified = db.Column(
         db.Boolean, nullable=False, default=False, server_default="0"
@@ -1794,6 +1797,10 @@ class Applicant(db.Model):
     )
     appeal_reviewed_at = db.Column(db.DateTime, nullable=True)
     appeal_decision_notes = db.Column(db.Text, nullable=True)
+
+    @property
+    def max_allowed_attempts(self) -> int:
+        return 3 + (self.extra_attempts_authorized or 0)
 
     # Metadata
     created_at = db.Column(
