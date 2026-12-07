@@ -52,15 +52,16 @@ def send_password_reset_email(recipient: str, reset_url: str) -> bool:
     Returns:
         True when delivered (sent, or dev-logged), False on failure.
     """
-    subject = "Reset your Brydl password"
+    subject = "Reset your Brydl AI password"
     body = (
         "Hello,\n\n"
-        "Someone (hopefully you) asked to reset your Brydl password.\n"
+        "Someone (hopefully you) asked to reset your Brydl AI password.\n"
         "Open this link within the hour to choose a new one:\n\n"
         f"{reset_url}\n\n"
         "The link works once. If you didn't request this, ignore this"
         " email — your password stays as it is.\n\n"
-        "— Brydl"
+        "— Brydl AI (Gretek Technologies Limited)\n"
+        "https://brydldata.com.ng"
     )
     if not mail_enabled():
         logger.warning(
@@ -183,11 +184,17 @@ def send_notification_email(recipient: str, subject: str, body: str) -> bool:
     if not mail_enabled():
         return False
 
+    full_body = (
+        f"{body.rstrip()}\n\n"
+        "— Brydl AI (Gretek Technologies Limited)\n"
+        "https://brydldata.com.ng"
+    )
+
     message = EmailMessage()
     message["From"] = MAIL_FROM
     message["To"] = recipient
     message["Subject"] = subject
-    message.set_content(body)
+    message.set_content(full_body)
 
     try:
         if SMTP_PORT == 465:
@@ -226,17 +233,18 @@ def send_verification_activation_email(
     Returns:
         True when delivered (sent or dev-logged), False on failure.
     """
-    subject = "Official Workforce Verification & Account Activation — Brydl"
+    subject = "Official Workforce Verification & Account Activation — Brydl AI"
     body = (
         f"Dear {name},\n\n"
-        f"Congratulations! You have been officially verified as a Brydl Workforce Annotator "
+        f"Congratulations! You have been officially verified as a Brydl AI Workforce Annotator "
         f"in the {track_label} pod.\n\n"
         f"All your historical provisional tasks, approved submissions, and earnings have been "
         f"safely transitioned to your official production account.\n\n"
         f"To activate your official account and set your password, visit this secure link within 48 hours:\n\n"
         f"{activation_url}\n\n"
         f"Once activated, your provisional login credentials will be retired.\n\n"
-        f"— The Brydl Team"
+        f"— The Brydl AI Team (Gretek Technologies Limited)\n"
+        f"https://brydldata.com.ng"
     )
     if not mail_enabled():
         logger.warning(

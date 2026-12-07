@@ -188,8 +188,8 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow border-0">
               <li><h6 class="dropdown-header text-uppercase small text-muted">{{ current_user.email }}</h6></li>
-              <li><a class="dropdown-item" href="{% if current_user.role == 'annotator' %}/annotator/profile{% else %}/profile{% endif %}"><i class="bi bi-person me-2 text-primary"></i>My Profile</a></li>
-              <li><a class="dropdown-item" href="/feedback"><i class="bi bi-chat-dots me-2 text-info"></i>Messages &amp; Feedback</a></li>
+              <li><a class="dropdown-item" href="{% if current_user.role == 'annotator' %}{{ url_for('annotator.profile') }}{% else %}{{ url_for('staff.profile') }}{% endif %}"><i class="bi bi-person me-2 text-primary"></i>My Profile</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('staff.feedback_inbox') }}"><i class="bi bi-chat-dots me-2 text-info"></i>Messages &amp; Feedback</a></li>
               <li><hr class="dropdown-divider"></li>
               <li>
                 <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
