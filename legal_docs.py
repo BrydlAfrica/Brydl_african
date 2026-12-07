@@ -115,8 +115,8 @@ CONTACT: inquiry@brydldata.com.ng
 
 1. ABOUT THIS NOTICE & DATA CONTROLLER DETAILS (NDPA SECTION 27)
 This Privacy Notice is issued pursuant to Section 27 of the Nigeria Data Protection Act 2023 (NDPA). It explains how personal data relating to applicants and registered contributors is collected, used, stored, shared, and protected.
-Platform: Brydl Platform (operating under Gretek Technologies).
-Data Controllers: The leadership and operational team of Gretek Technologies / Brydl (acting as joint data controllers under Section 65 of the NDPA).
+Platform: Brydl Platform (operated by Gretek Technologies Limited, RC: 10048591).
+Data Controller: Gretek Technologies Limited (RC: 10048591), a private limited liability company incorporated under the Companies and Allied Matters Act (CAMA) 2020.
 Operating locations: Kano (evaluator and linguist operations) and Abuja (administrative coordination), Nigeria. Contact: inquiry@brydldata.com.ng.
 
 2. PRINCIPLES OF PERSONAL DATA PROCESSING (NDPA SECTION 24)
@@ -173,8 +173,8 @@ CONTACT: inquiry@brydldata.com.ng / privacy@brydldata.com.ng
 
 1. ABOUT THIS NOTICE & DATA CONTROLLER DETAILS (NDPA SECTION 27)
 This Privacy Notice is issued pursuant to Section 27 of the Nigeria Data Protection Act 2023 (NDPA). It explains how personal data relating to applicants and registered contributors is collected, used, stored, shared, and protected.
-Platform: Brydl Platform (operating under Gretek Technologies, an unincorporated technology initiative).
-Data Controllers: The founding and operational leadership team of Gretek Technologies / Brydl (acting as joint data controllers under Section 65 of the NDPA).
+Platform: Brydl Platform (operated by Gretek Technologies Limited, RC: 10048591).
+Data Controller: Gretek Technologies Limited (RC: 10048591), a private limited liability company incorporated under the Companies and Allied Matters Act (CAMA) 2020.
 Operating locations: Kano (evaluator and linguist operations) and Abuja (administrative and regulatory coordination), Nigeria. Contact: inquiry@brydldata.com.ng / privacy@brydldata.com.ng.
 
 2. PRINCIPLES OF PERSONAL DATA PROCESSING (NDPA SECTION 24)

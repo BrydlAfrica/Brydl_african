@@ -126,7 +126,7 @@ def send_project_inquiry_notification(inquiry_data: dict) -> bool:
         "Project Scope & Requirements:\n"
         "-----------------------------\n"
         f"{inquiry_data.get('project_scope', '-')}\n\n"
-        "— Brydl Enterprise Solutions Desk (Gretek Technologies)\n"
+        "— Brydl Enterprise Solutions Desk (Gretek Technologies Limited)\n"
     )
 
     recipient = MAIL_FROM or "enterprise@brydl.com"

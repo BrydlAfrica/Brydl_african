@@ -10,7 +10,7 @@
 ---
 
 ## Important Notice & Internal Tracking Record
-*This report provides technical, architectural, and database verification of the software implementation and consent mechanisms in the Brydl platform. It does not constitute formal legal approval or commercial authorization to publish the documents as final binding agreements. The publication marker `TERMS_PUBLICATION_BLOCKED = True` remains active internally as a governance safeguard pending formal corporate CAC incorporation and final review by licensed Nigerian legal counsel. All public-facing surfaces render cleanly with HTTP 200 OK without internal review notices, funding disclaimers, or claims of legal approval.*
+*This report provides technical, architectural, and database verification of the software implementation and consent mechanisms in the Brydl platform. Formal corporate incorporation has been completed with the Corporate Affairs Commission (CAC) under the name **Gretek Technologies Limited (RC: 10048591)** pursuant to the Companies and Allied Matters Act (CAMA) 2020. All platform surfaces, privacy notices, contributor agreements, and footers consistently identify Gretek Technologies Limited as the developing and operating entity. All public-facing surfaces render cleanly with HTTP 200 OK.*
 
 ---
 
@@ -62,11 +62,11 @@ Under **Section 65 of the Nigeria Data Protection Act 2023 (NDPA)**, a **Data Co
 
 The NDPA expressly establishes that natural persons, research initiatives, and unincorporated entities acting jointly have direct statutory standing, regulatory obligations, and legal accountability as data controllers.
 
-### 2.2 Factual Basis for Joint Control
-Gretek Technologies / Brydl operates as an unincorporated technology initiative led by its core founding and operational leadership team:
+### 2.2 Factual Basis & Corporate Governance
+Gretek Technologies Limited is formally incorporated under the Companies and Allied Matters Act (CAMA) 2020 with Corporate Affairs Commission (CAC) Registration Number **RC: 10048591**:
 1. **Unified Purpose Determination (Operational & Linguistic Leadership):** The linguistic and operations leadership determines the substantive objectives of personal data processing—including annotator onboarding criteria, task guidelines, Hausa and Nigerian regional language evaluation rubrics, RLHF safety benchmark requirements, and quality grading standards.
 2. **Unified Means Determination (Technical & Infrastructure Leadership):** The systems and technical leadership determines the technical architecture, data structures, and processing mechanisms—including database schema design, API connector specifications, authentication mechanisms, cryptographic hashing protocols, audit logging pipelines, and payment disbursement integrations.
-3. **Absence of Synthetic Corporate Entities:** The platform does not claim registration under a fictitious corporate suffix (such as "Gretek Technologies Limited" or "Brydl Inc.") prior to formal incorporation with the Corporate Affairs Commission (CAC). Legal accountability is factually situated with the joint controllers pursuant to Section 65.
+3. **Formal Corporate Entity:** The platform is operated by **Gretek Technologies Limited (RC: 10048591)**. Legal accountability is situated with the incorporated corporate entity and its governance officers pursuant to CAMA 2020 and NDPA 2023.
 
 ### 2.3 Genuine Operating Locations & Hubs
 - **Kano, Nigeria:** Primary operational center for language data evaluation, annotator recruitment, Hausa and northern Nigerian language quality assurance, and regional linguist workforce coordination.
@@ -122,10 +122,10 @@ Nigeria Data Protection Act 2023 (NDPA) — Section 25(1) Lawful Basis Architect
 
 ---
 
-## 4. Tax & Statutory Legal Obligations for Unincorporated Joint Controllers (Section 25(1)(b)(ii))
+## 4. Tax & Statutory Legal Obligations for Gretek Technologies Limited (Section 25(1)(b)(ii))
 
-### 4.1 Statutory Correction: Disavowal of Direct Corporate Tax Legislation
-Prior draft documentation incorrectly cited the **Companies Income Tax Act (CITA)** and the **Companies and Allied Matters Act 2020 (CAMA)** as direct statutory compliance obligations. Because Gretek Technologies / Brydl currently operates as an unincorporated technology initiative led by joint individual controllers prior to formal CAC registration, corporate statutory acts (CITA/CAMA) do not directly apply to the platform entity itself.
+### 4.1 Statutory Context: Corporate Entity Registration under CAMA 2020
+With the formal incorporation of **Gretek Technologies Limited (RC: 10048591)** under the Companies and Allied Matters Act 2020 (CAMA), corporate statutory compliance frameworks (CAMA 2020, CITA, PITA, and NDPA 2023) apply directly to the corporate entity.
 
 ### 4.2 Applicable Statutory Legal Obligations under NDPA Section 25(1)(b)(ii)
 Under **Section 25(1)(b)(ii)** of the NDPA, the platform processes and retains specific contributor data pursuant to the following genuine legal obligations:
@@ -581,7 +581,7 @@ The internal constant `TERMS_PUBLICATION_BLOCKED = True` serves as an internal g
 | Dimension | What `TERMS_PUBLICATION_BLOCKED = True` PREVENTS | What `TERMS_PUBLICATION_BLOCKED = True` DOES NOT PREVENT |
 | :--- | :--- | :--- |
 | **Legal Certification** | Prevents internal sign-off certifying that the documents have received formal external legal approval from licensed Nigerian legal counsel. | Does not prevent public availability or normal HTTP 200 rendering of legal pages. |
-| **Corporate Status** | Prevents claims that Gretek Technologies is an incorporated limited liability company prior to CAC registration. | Does not prevent the operation of the platform under NDPA Section 65 joint controller provisions. |
+| **Corporate Status** | Previously prevented claims of limited liability incorporation prior to CAC registration (now resolved with formal incorporation of Gretek Technologies Limited, RC: 10048591). | Does not prevent the operation of the platform under NDPA and CAMA 2020 provisions. |
 | **Public Routing** | No effect on routing. | Public routes (`/terms`, `/privacy`, `/policies`, `/annotator/terms`) render cleanly with HTTP 200 OK without draft banners. |
 | **Contributor Workflow** | No effect on contributor workflow. | Annotators can view, accept, and record legal consent rows, enabling normal workspace task access. |
 | **Database Recording** | No effect on database operations. | Timestamped consent rows are durably written to `contributor_consents` with SHA-256 hashes and client IP addresses. |
