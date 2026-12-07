@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [14.1.0] - 2026-12-07
+
+### Added
+- **Outbound Email Subsystem & Live Diagnostic Tester:**
+  - Added live diagnostic probe tester `mailer.test_smtp_connection(test_recipient)` supporting both SSL (port 465) and STARTTLS (port 587) with detailed handshake, authentication, and connection error reporting.
+  - Added Admin Live SMTP Diagnostic Test interface and endpoint (`POST /admin/settings/smtp-test`) in `routes/admin.py` and `templates/admin/settings.html`.
+  - Added canonical `SITE_URL` domain resolution in `routes/auth.py` ensuring password reset links resolve to the exact configured production domain (e.g. `https://brydldata.com.ng`).
+  - Added development mode notification flash containing the direct reset URL when SMTP is disabled so local testers and developers are never blocked.
+- **Executive Staff & Contributor In-App Communications Hub:**
+  - Expanded `models.FeedbackThread` with Migration 27 (`d1e2f3a4b5c6`): added `recipient_id`, `target_role`, `priority`, foreign key constraint, and composite query indexes.
+  - Enabled Executive Staff (Admin, Project Manager, HR, QA Reviewer, Auditor) to compose direct 1-on-1 messages to any contributor or staff member with priority levels (`urgent`, `normal`, `low`).
+  - Implemented role-targeted announcement broadcasts (`target_role` in `all`, `annotator`, `staff`, `pm`, `hr`, `qa`, `auditor`).
+  - Redesigned Communications Hub UI (`templates/staff/feedback.html`) with category tabs (All, Direct Messages, Support Desk, Announcements), priority tags, participant metadata, and adaptive role-based composers.
+  - Upgraded Thread View (`templates/staff/feedback_thread.html`) with interactive message timeline, conversation participant badges, reply composer, and thread resolution / reopening controls.
+  - Integrated in-app notification routing for direct messages (`message.direct`), conversation replies (`message.reply`), announcements (`broadcast.new`), and status transitions (`feedback.resolved`, `feedback.reopened`).
+- **Comprehensive Verification & Test Suite:**
+  - Added `tests/test_communications_hub.py` validating SMTP probes, reset link resolution, direct messaging, role filtering, conversation threads, and audit event logs.
+  - All 61 test suites in the Brydl test battery passing cleanly (`bash tests/run_all.sh`).
+
+---
+
 ## [14.0.0] - 2026-12-07
 
 ### Added

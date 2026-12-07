@@ -557,12 +557,25 @@ def forgot_password():
                     now + timedelta(seconds=RESET_TOKEN_MAX_AGE_SECONDS)
                 )
                 db.session.commit()
-                reset_url = url_for(
-                    "auth.reset_token",
-                    token=raw_token,
-                    _external=True,
-                )
+                site_url = (current_app.config.get("SITE_URL") or "").rstrip("/")
+                rel_url = url_for("auth.reset_token", token=raw_token)
+                if site_url:
+                    reset_url = f"{site_url}{rel_url}"
+                else:
+                    reset_url = url_for(
+                        "auth.reset_token",
+                        token=raw_token,
+                        _external=True,
+                    )
                 sent = send_password_reset_email(email, reset_url)
+                if not mail_enabled() and (
+                    current_app.config.get("TESTING")
+                    or current_app.debug
+                ):
+                    flash(
+                        f"[Development Mode - SMTP Disabled] Password reset link for {email}: {reset_url}",
+                        "warning",
+                    )
                 log_event(
                     "auth.password_reset.requested",
                     actor_name=email,

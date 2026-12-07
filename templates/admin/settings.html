@@ -1,21 +1,73 @@
 {% extends "base.html" %}
 {% block title %}Site Settings · {{ app_name }}{% endblock %}
 {% block content %}
-<h1 class="h3 mb-1">Site Settings</h1>
-<p class="text-muted">Operational knobs — secrets (SMTP, Paystack, DB URL, SECRET_KEY) stay in Render env vars and are never shown here.</p>
-<div class="card border-0 shadow-sm"><div class="card-body">
-<form method="post">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<div class="row g-3">
-{% for key, meta in rows.items() %}
-  <div class="col-md-6">
-    <label class="form-label">{{ meta.label }}</label>
-    <input class="form-control" name="{{ key }}" value="{{ meta.value }}" {% if meta.kind in ('integer','decimal') %}type="number" step="{% if meta.kind=='decimal' %}0.01{% else %}1{% endif %}"{% endif %}>
-    <small class="text-muted">{{ meta.desc }} <span class="text-muted">(default: {{ meta.default }})</span></small>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-1">Site Settings & System Controls</h1>
+    <p class="text-muted mb-0">Operational knobs and diagnostic tools — secrets (SMTP passwords, Paystack, DB URLs, SECRET_KEY) stay in environment variables.</p>
   </div>
-{% endfor %}
 </div>
-<button class="btn btn-primary mt-3"><i class="bi bi-save me-1"></i>Save settings</button>
-</form>
-</div></div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-sliders me-2 text-primary"></i>Operational Knobs</h5>
+      </div>
+      <div class="card-body p-4">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+          {% for key, meta in rows.items() %}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">{{ meta.label }}</label>
+              <input class="form-control" name="{{ key }}" value="{{ meta.value }}" {% if meta.kind in ('integer','decimal') %}type="number" step="{% if meta.kind=='decimal' %}0.01{% else %}1{% endif %}"{% endif %}>
+              <small class="text-muted d-block mt-1">{{ meta.desc }} <span class="text-muted">(default: {{ meta.default }})</span></small>
+            </div>
+          {% endfor %}
+          </div>
+          <button class="btn btn-primary mt-4 px-4"><i class="bi bi-save me-1"></i>Save Settings</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-envelope-check me-2 text-success"></i>Email & SMTP Diagnostics</h5>
+      </div>
+      <div class="card-body p-4">
+        <p class="small text-muted mb-3">
+          Test real-time outbound email connectivity. The system tests SSL (port 465) and STARTTLS (port 587) and reports handshake and authentication status.
+        </p>
+        <form method="post" action="{{ url_for('admin.test_smtp') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Test Recipient Email</label>
+            <input type="email" class="form-control form-control-sm" name="test_email" value="{{ current_user.email }}" placeholder="recipient@example.com" required>
+            <div class="form-text small">An end-to-end diagnostic test message will be dispatched.</div>
+          </div>
+          <button type="submit" class="btn btn-outline-success w-100 btn-sm fw-semibold">
+            <i class="bi bi-send-check me-1"></i>Run Live SMTP Probe
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-shield-lock me-2 text-info"></i>Environment Architecture</h5>
+      </div>
+      <div class="card-body p-4 small text-muted">
+        <ul class="list-unstyled mb-0">
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-1"></i> <strong>Dual-Stack Engine</strong>: Flask 3.1 + FastAPI 0.115</li>
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-1"></i> <strong>Security Guard</strong>: CSRF + Role RBAC + Audit Engine</li>
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-1"></i> <strong>Canonical Host</strong>: Adaptive <code>SITE_URL</code> binding</li>
+          <li><i class="bi bi-check-circle-fill text-success me-1"></i> <strong>Operator</strong>: Gretek Technologies Limited</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

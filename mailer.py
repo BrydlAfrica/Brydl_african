@@ -30,13 +30,96 @@ from config import (
 logger = logging.getLogger(__name__)
 
 
+def _get_smtp_config():
+    host = SMTP_HOST
+    port = SMTP_PORT or 587
+    username = SMTP_USERNAME
+    password = SMTP_PASSWORD
+    starttls = SMTP_STARTTLS
+    mail_from = MAIL_FROM or "no-reply@brydldata.com.ng"
+    try:
+        from flask import current_app, has_app_context
+        if has_app_context():
+            if "SMTP_HOST" in current_app.config:
+                host = current_app.config.get("SMTP_HOST")
+            if "SMTP_PORT" in current_app.config:
+                port = current_app.config.get("SMTP_PORT")
+            if "SMTP_USERNAME" in current_app.config or "SMTP_USER" in current_app.config:
+                username = current_app.config.get("SMTP_USERNAME") or current_app.config.get("SMTP_USER")
+            if "SMTP_PASSWORD" in current_app.config or "SMTP_PASS" in current_app.config:
+                password = current_app.config.get("SMTP_PASSWORD") or current_app.config.get("SMTP_PASS")
+            if "SMTP_STARTTLS" in current_app.config or "SMTP_USE_TLS" in current_app.config:
+                starttls = current_app.config.get("SMTP_STARTTLS", current_app.config.get("SMTP_USE_TLS"))
+            if "MAIL_FROM" in current_app.config or "SMTP_FROM" in current_app.config:
+                mail_from = current_app.config.get("MAIL_FROM") or current_app.config.get("SMTP_FROM") or mail_from
+    except Exception:
+        pass
+    return host, port, username, password, starttls, mail_from
+
+
 def mail_enabled() -> bool:
     """Return True when SMTP is configured.
 
     Returns:
         True if SMTP_HOST is set — mail will actually be sent.
     """
-    return bool(SMTP_HOST)
+    host, _, _, _, _, _ = _get_smtp_config()
+    return bool(host)
+
+
+def test_smtp_connection(test_recipient: str) -> tuple[bool, str]:
+    """Test SMTP server connectivity and send a diagnostic probe email.
+
+    Args:
+        test_recipient: Email address to send the probe to.
+
+    Returns:
+        A tuple of (success: bool, status_message: str).
+    """
+    host, port, username, password, starttls, mail_from = _get_smtp_config()
+    if not host:
+        return False, "SMTP is currently disabled (SMTP_HOST is not set in environment)."
+
+    subject = "Brydl AI — SMTP Diagnostic Test"
+    body = (
+        "This is an automated diagnostic test message from the Brydl AI Platform.\n\n"
+        "If you are reading this, your outbound SMTP configuration is active and operating correctly.\n\n"
+        f"SMTP Host: {host}\n"
+        f"SMTP Port: {port}\n"
+        f"Sender Address: {mail_from}\n\n"
+        "— Brydl AI Systems Desk (Gretek Technologies Limited)\n"
+        "https://brydldata.com.ng"
+    )
+
+    message = EmailMessage()
+    message["From"] = mail_from
+    message["To"] = test_recipient
+    message["Subject"] = subject
+    message.set_content(body)
+
+    try:
+        if port == 465:
+            with smtplib.SMTP_SSL(host, port, timeout=12) as server:
+                if username and password:
+                    server.login(username, password)
+                server.send_message(message)
+        else:
+            with smtplib.SMTP(host, port, timeout=12) as server:
+                if starttls:
+                    server.starttls()
+                if username and password:
+                    server.login(username, password)
+                server.send_message(message)
+        return True, f"SMTP Diagnostic Probe Successful: Connected to {host}:{port} and dispatched test email to {test_recipient}."
+    except smtplib.SMTPAuthenticationError as e:
+        logger.error("SMTP Diagnostic: Authentication failed on %s: %s", host, e)
+        return False, f"SMTP Authentication Error ({e.smtp_code}): Check your SMTP credentials."
+    except (smtplib.SMTPConnectError, ConnectionRefusedError, TimeoutError) as e:
+        logger.error("SMTP Diagnostic: Connection error on %s:%s: %s", host, port, e)
+        return False, f"SMTP Connection Error: Could not connect to {host}:{port} ({e})."
+    except Exception as e:
+        logger.exception("SMTP Diagnostic: Unexpected error on %s: %s", host, e)
+        return False, f"SMTP Diagnostic Error: {type(e).__name__} — {str(e) or 'Unknown error'}"
 
 
 def send_password_reset_email(recipient: str, reset_url: str) -> bool:
@@ -63,7 +146,8 @@ def send_password_reset_email(recipient: str, reset_url: str) -> bool:
         "— Brydl AI (Gretek Technologies Limited)\n"
         "https://brydldata.com.ng"
     )
-    if not mail_enabled():
+    host, port, username, password, starttls, mail_from = _get_smtp_config()
+    if not host:
         logger.warning(
             "SMTP not configured; DEV-FALLBACK password reset link for"
             " %s: %s",
@@ -73,25 +157,25 @@ def send_password_reset_email(recipient: str, reset_url: str) -> bool:
         return True
 
     message = EmailMessage()
-    message["From"] = MAIL_FROM
+    message["From"] = mail_from
     message["To"] = recipient
     message["Subject"] = subject
     message.set_content(body)
 
     try:
-        if SMTP_PORT == 465:
+        if port == 465:
             with smtplib.SMTP_SSL(
-                SMTP_HOST, SMTP_PORT, timeout=10
+                host, port, timeout=10
             ) as server:
-                if SMTP_USERNAME:
-                    server.login(SMTP_USERNAME, SMTP_PASSWORD)
+                if username and password:
+                    server.login(username, password)
                 server.send_message(message)
         else:
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as server:
-                if SMTP_STARTTLS:
+            with smtplib.SMTP(host, port, timeout=10) as server:
+                if starttls:
                     server.starttls()
-                if SMTP_USERNAME:
-                    server.login(SMTP_USERNAME, SMTP_PASSWORD)
+                if username and password:
+                    server.login(username, password)
                 server.send_message(message)
         return True
     except OSError:

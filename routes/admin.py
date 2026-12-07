@@ -7147,6 +7147,41 @@ def site_settings():
     return render_template("admin/settings.html", rows=rows)
 
 
+@admin_bp.route("/settings/smtp-test", methods=["POST"])
+@admin_required
+def test_smtp():
+    """Run a live diagnostic probe to verify SMTP connection and email delivery."""
+    try:
+        validate_csrf(request.form.get("csrf_token", ""))
+    except ValidationError:
+        flash("Security check failed. Please reload and try again.", "warning")
+        return redirect(url_for("admin.site_settings"))
+
+    target_email = request.form.get("test_email", "").strip().lower()
+    if not target_email or "@" not in target_email:
+        target_email = current_user.email
+
+    from mailer import test_smtp_connection
+    success, msg = test_smtp_connection(target_email)
+    if success:
+        log_event(
+            "system.smtp_test.success",
+            actor=current_user,
+            detail={"recipient": target_email, "result": msg},
+            commit=True,
+        )
+        flash(f"SMTP Diagnostic Success: {msg}", "success")
+    else:
+        log_event(
+            "system.smtp_test.failure",
+            actor=current_user,
+            detail={"recipient": target_email, "error": msg},
+            commit=True,
+        )
+        flash(f"SMTP Diagnostic Failure: {msg}", "danger")
+    return redirect(url_for("admin.site_settings"))
+
+
 # ----- Broadcasts ---------------------------------------------------------
 
 
@@ -7160,35 +7195,70 @@ def send_broadcast():
         return redirect(url_for("staff.feedback_inbox"))
     subject = (request.form.get("subject") or "").strip()[:200]
     body = (request.form.get("body") or "").strip()[:4000]
+    target_role = (request.form.get("target_role") or "all").strip().lower()
+    priority = (request.form.get("priority") or "normal").strip().lower()
+
+    if target_role not in ("all", "annotator", "staff", "pm", "hr", "qa", "auditor"):
+        target_role = "all"
+    if priority not in ("normal", "urgent", "low"):
+        priority = "normal"
+
     if not subject or not body:
         flash("Subject and body are required.", "danger")
         return redirect(url_for("staff.feedback_inbox"))
+
     thread = FeedbackThread(
         kind="broadcast",
         subject=subject,
         body=body,
         author_id=current_user.id,
+        target_role=target_role,
+        priority=priority,
         status="new",
     )
     db.session.add(thread)
     db.session.flush()
-    all_users = db.session.scalars(
-        select(User).where(User.is_active.is_(True))
-    ).all()
-    for u in all_users:
+
+    executive_roles = {"admin", "project_manager", "pm", "hr", "qa", "auditor"}
+    stmt = select(User).where(User.is_active.is_(True))
+    if target_role == "all":
+        pass
+    elif target_role == "staff":
+        stmt = stmt.where(User.role.in_(executive_roles))
+    elif target_role in ("pm", "project_manager"):
+        stmt = stmt.where(User.role.in_(["pm", "project_manager"]))
+    else:
+        stmt = stmt.where(User.role == target_role)
+
+    target_users = db.session.scalars(stmt).all()
+    recipient_count = 0
+    for u in target_users:
         if u.id == current_user.id:
             continue
         notify(
             u,
             "broadcast.new",
-            payload={"thread_id": thread.id, "subject": subject},
+            payload={
+                "thread_id": thread.id,
+                "subject": subject,
+                "priority": priority,
+                "target_role": target_role,
+            },
         )
+        recipient_count += 1
+
     log_event(
-        "broadcast.send", actor=current_user,
-        detail={"subject": subject, "recipients": len(all_users) - 1},
+        "broadcast.send",
+        actor=current_user,
+        detail={
+            "subject": subject,
+            "target_role": target_role,
+            "priority": priority,
+            "recipients": recipient_count,
+        },
     )
     db.session.commit()
-    flash(f"Broadcast sent to {len(all_users) - 1} users.", "success")
+    flash(f"Broadcast sent to {recipient_count} users.", "success")
     return redirect(url_for("staff.feedback_inbox"))
 
 

@@ -1,48 +1,113 @@
 {% extends "base.html" %}
 {% block title %}{{ thread.subject }} · {{ app_name }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('staff.feedback_inbox') }}">Messages</a></li><li class="breadcrumb-item active">{{ thread.subject|truncate(40) }}</li></ol></nav>
-<div class="d-flex justify-content-between align-items-start mb-3">
-  <div><h1 class="h4 mb-1">{{ thread.subject }}</h1>
-    <p class="text-muted mb-0">
-      {% if thread.kind == 'broadcast' %}<i class="bi bi-megaphone me-1"></i>Announcement from{% else %}From{% endif %}
-      {{ thread.author.name }} · {{ thread.created_at.strftime('%Y-%m-%d %H:%M') }}
-      {% set cls={'new':'bg-warning text-dark','reviewed':'bg-info text-dark','resolved':'bg-success'}[thread.status] if thread.kind=='feedback' else 'bg-light text-dark' %}
-      <span class="badge {{ cls }}">{{ thread.status|title if thread.kind=='feedback' else 'Broadcast' }}</span>
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('staff.feedback_inbox') }}" class="text-decoration-none">Communications Hub</a></li>
+    <li class="breadcrumb-item active">{{ thread.subject|truncate(40) }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      {% if thread.priority == 'urgent' %}
+      <span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Urgent</span>
+      {% endif %}
+      {% if thread.kind == 'direct' %}
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-chat-dots me-1"></i>Direct Message</span>
+      {% elif thread.kind == 'broadcast' %}
+      <span class="badge bg-warning-subtle text-dark border border-warning-subtle"><i class="bi bi-megaphone me-1"></i>Announcement</span>
+      {% else %}
+      <span class="badge bg-info-subtle text-dark border border-info-subtle"><i class="bi bi-headset me-1"></i>Support Inquiry</span>
+      {% endif %}
+      {% set cls = {'new':'bg-warning text-dark','reviewed':'bg-info text-dark','resolved':'bg-success text-white'}[thread.status] or 'bg-secondary text-white' %}
+      <span class="badge {{ cls }}">{{ thread.status|title }}</span>
+    </div>
+    <h1 class="h4 mb-1 text-dark fw-bold">{{ thread.subject }}</h1>
+    <p class="text-muted small mb-0">
+      <strong>From:</strong> {{ thread.author.name }} <span class="badge bg-light text-muted border">{{ thread.author.role|upper }}</span>
+      {% if thread.recipient %}
+      <i class="bi bi-arrow-right mx-1 text-muted"></i>
+      <strong>To:</strong> {{ thread.recipient.name }} <span class="badge bg-light text-muted border">{{ thread.recipient.role|upper }}</span>
+      {% elif thread.kind == 'broadcast' and thread.target_role %}
+      <i class="bi bi-arrow-right mx-1 text-muted"></i>
+      <strong>Target:</strong> <span class="badge bg-light text-muted border">{{ thread.target_role|upper }}</span>
+      {% endif %}
+      · Dispatched on {{ thread.created_at.strftime('%Y-%m-%d %H:%M UTC') }}
     </p>
   </div>
-  {% if current_user.role == 'admin' and thread.kind == 'feedback' and thread.status != 'resolved' %}
+  {% if current_user.role == 'admin' or is_exec or thread.author_id == current_user.id %}
   <form method="post" action="{{ url_for('staff.feedback_resolve', thread_id=thread.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn btn-outline-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Mark resolved</button>
+    {% if thread.status == 'resolved' %}
+    <button class="btn btn-outline-warning btn-sm fw-semibold"><i class="bi bi-arrow-counterclockwise me-1"></i>Reopen Thread</button>
+    {% else %}
+    <button class="btn btn-outline-success btn-sm fw-semibold"><i class="bi bi-check2-circle me-1"></i>Mark Resolved</button>
+    {% endif %}
   </form>
   {% endif %}
 </div>
 
-<div class="card border-0 shadow-sm mb-3"><div class="card-body">
-  <div class="mb-2 small text-muted">{{ thread.author.name }} · {{ thread.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
-  <div style="white-space:pre-wrap;">{{ thread.body }}</div>
-</div></div>
-
-{% for r in thread.replies %}
-<div class="card border-0 shadow-sm mb-2 {% if r.author.role == 'admin' %}border-start border-3 border-primary{% endif %}"><div class="card-body py-2">
-  <div class="mb-1 small text-muted">
-    <strong>{{ r.author.name }}</strong>
-    <span class="badge {{ 'bg-warning text-dark' if r.author.role=='admin' else 'bg-secondary' }}">{{ r.author.role|upper }}</span>
-    · {{ r.created_at.strftime('%Y-%m-%d %H:%M') }}
+<!-- Initial Message Body -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <div class="avatar-circle bg-primary-subtle text-primary fw-bold px-2 py-1 rounded small">
+        {{ thread.author.name[:2]|upper }}
+      </div>
+      <div>
+        <strong class="text-dark">{{ thread.author.name }}</strong>
+        <span class="badge bg-light text-muted border ms-1">{{ thread.author.role|upper }}</span>
+      </div>
+    </div>
+    <span class="small text-muted">{{ thread.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
   </div>
-  <div style="white-space:pre-wrap;">{{ r.body }}</div>
-</div></div>
-{% endfor %}
+  <div class="card-body p-4" style="white-space: pre-wrap; line-height: 1.6;">{{ thread.body }}</div>
+</div>
 
-<div class="card border-0 shadow-sm mt-3"><div class="card-body">
-  {% if thread.kind == 'broadcast' and current_user.role != 'admin' %}
-    <p class="text-muted small mb-0">Broadcasts are announcements from admin and cannot be replied to. To reach admin, open a new feedback thread.</p>
-  {% else %}
-  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="mb-2">{{ form.body(class="form-control", rows="4", placeholder="Write a reply…") }}</div>
-    <button class="btn btn-primary">Send reply</button>
-  </form>
-  {% endif %}
-</div></div>
+<!-- Thread Replies -->
+{% if thread.replies %}
+<h5 class="fw-bold mb-3"><i class="bi bi-chat-left-dots me-2 text-primary"></i>Conversation History ({{ thread.replies|length }})</h5>
+{% for r in thread.replies %}
+<div class="card border-0 shadow-sm mb-3 {% if r.author.id == current_user.id %}border-start border-4 border-primary{% elif r.author.role in ('admin', 'pm', 'hr', 'qa', 'auditor') %}border-start border-4 border-warning{% endif %}">
+  <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <strong class="text-dark">{{ r.author.name }}</strong>
+      <span class="badge {{ 'bg-warning text-dark' if r.author.role in ('admin', 'pm') else 'bg-secondary' }}">{{ r.author.role|upper }}</span>
+      {% if r.author.id == current_user.id %}<span class="badge bg-primary-subtle text-primary border border-primary-subtle">You</span>{% endif %}
+    </div>
+    <small class="text-muted">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+  </div>
+  <div class="card-body p-3" style="white-space: pre-wrap; line-height: 1.5;">{{ r.body }}</div>
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- Reply Composer -->
+<div class="card border-0 shadow-sm mt-4">
+  <div class="card-header bg-white py-3">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-reply me-2 text-primary"></i>Post a Reply</h5>
+  </div>
+  <div class="card-body p-4">
+    {% if thread.kind == 'broadcast' and current_user.role != 'admin' %}
+      <p class="text-muted small mb-0">
+        <i class="bi bi-info-circle me-1"></i>Broadcasts are organizational announcements and cannot receive direct replies. To contact staff, open a support desk thread from the Communications Hub.
+      </p>
+    {% elif can_reply %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        {{ form.body(class="form-control", rows="4", placeholder="Write your reply or update…", required=true) }}
+        {% for e in form.body.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary fw-semibold px-4">
+        <i class="bi bi-send me-1"></i>Send Reply
+      </button>
+    </form>
+    {% else %}
+      <p class="text-muted small mb-0">You are viewing this thread in read-only mode.</p>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

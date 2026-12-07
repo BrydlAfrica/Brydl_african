@@ -67,10 +67,12 @@ ROLES = ("admin", "project_manager", "qa", "auditor", "hr", "annotator")
 # the navbar rendering so new staff links auto-appear.
 STAFF_ROLES = ("admin", "project_manager", "qa", "auditor", "hr")
 # Feedback thread lifecycle:
-#   new        = submitted, waiting on admin
-#   reviewed   = admin has seen it, working on it
+#   new        = submitted, waiting on admin/staff
+#   reviewed   = staff has seen it, working on it
 #   resolved   = closed (reply delivered)
-FEEDBACK_STATUSES = ("new", "reviewed", "resolved")
+FEEDBACK_STATUSES = ("new", "reviewed", "resolved", "open")
+FEEDBACK_KINDS = ("feedback", "broadcast", "direct", "announcement")
+FEEDBACK_PRIORITIES = ("normal", "urgent", "low")
 PAYMENT_STATUSES = ("pending", "paid", "failed")
 # SFT builder lifecycle: draft (being rewritten) -> ready (export
 # candidate) -> exported (terminal + frozen; provenance must match the
@@ -1533,21 +1535,20 @@ class SiteSetting(db.Model):
 
 
 class FeedbackThread(db.Model):
-    """A staff/annotator feedback thread or admin broadcast.
+    """A staff/annotator feedback thread, direct message, or broadcast.
 
-    Scope model (option C, in-app only):
-      - Any authenticated user can open a thread (kind='feedback');
-        admin sees all open threads in /admin/messages and can reply.
-      - Admin can post a broadcast (kind='broadcast'); every active
-        user sees it on their dashboard bell and messages page.
-    No peer-to-peer DMs; no email delivery.
+    Scope model:
+      - Any authenticated user can open a feedback thread to the desk (kind='feedback').
+      - Executive staff (Admin, PM, HR, QA, Auditor) can send direct messages to any user (kind='direct').
+      - Executive staff can post announcements / broadcasts (kind='broadcast').
     """
 
     __tablename__ = "feedback_threads"
 
     id = db.Column(db.Integer, primary_key=True)
-    # 'feedback'  = user -> admin suggestion/question
-    # 'broadcast' = admin -> everyone announcement
+    # 'feedback'  = user -> admin/staff suggestion or question
+    # 'direct'    = 1-on-1 message between staff and annotator/staff
+    # 'broadcast' = staff -> role/everyone announcement
     kind = db.Column(
         db.String(20), nullable=False, default="feedback", server_default="feedback"
     )
@@ -1556,7 +1557,14 @@ class FeedbackThread(db.Model):
     author_id = db.Column(
         db.Integer, db.ForeignKey("users.id"), nullable=False, index=True
     )
-    # For feedback threads: new / reviewed / resolved. Broadcasts are
+    recipient_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=True, index=True
+    )
+    target_role = db.Column(db.String(20), nullable=True)
+    priority = db.Column(
+        db.String(20), nullable=False, default="normal", server_default="normal"
+    )
+    # For feedback/direct threads: new / open / reviewed / resolved. Broadcasts are
     # always 'new' at author time and don't transition.
     status = db.Column(
         db.String(20), nullable=False, default="new", server_default="new", index=True
@@ -1568,7 +1576,8 @@ class FeedbackThread(db.Model):
     )
     resolved_at = db.Column(db.DateTime, nullable=True)
 
-    author = db.relationship("User", backref="authored_feedback")
+    author = db.relationship("User", foreign_keys=[author_id], backref="authored_feedback")
+    recipient = db.relationship("User", foreign_keys=[recipient_id], backref="received_feedback")
     replies = db.relationship(
         "FeedbackReply",
         backref="thread",
@@ -1578,7 +1587,7 @@ class FeedbackThread(db.Model):
 
     __table_args__ = (
         db.CheckConstraint(
-            _in_constraint("kind", ("feedback", "broadcast")),
+            _in_constraint("kind", FEEDBACK_KINDS),
             name="ck_feedback_kind",
         ),
         db.CheckConstraint(
@@ -1587,6 +1596,7 @@ class FeedbackThread(db.Model):
         ),
         db.Index("ix_feedback_threads_kind_created", "kind", "created_at"),
         db.Index("ix_feedback_threads_author_created", "author_id", "created_at"),
+        db.Index("ix_feedback_threads_recipient_created", "recipient_id", "created_at"),
     )
 
     def __repr__(self) -> str:
